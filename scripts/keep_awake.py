@@ -34,10 +34,10 @@ def find_ready(page):
 
 
 def app_error(page):
-    """Return the first error message the app is showing, if any."""
+    """Return the text of an uncaught exception the app is showing, if any."""
     for frame in page.frames:
         try:
-            el = frame.query_selector('[data-testid="stException"], [data-testid="stAlertContentError"]')
+            el = frame.query_selector('[data-testid="stException"]')  # a crash, not an st.error an app shows on purpose
             if el:
                 return el.inner_text()[:500]
         except Exception:
