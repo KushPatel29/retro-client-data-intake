@@ -5,7 +5,10 @@ A plain HTTP ping does not count, so this opens each app in a headless browser,
 clicks "Yes, get this app back up!" if the app is asleep, and waits until the
 app itself has rendered.
 
-Usage: python scripts/keep_awake.py https://retro-intake-kp.streamlit.app [more urls]
+Usage: python scripts/keep_awake.py https://retro-intake-kp.streamlit.app [--also url url ...]
+
+URLs before --also must load or the run fails. URLs after --also are visited too (other portfolio apps), but a
+problem with one of them is only reported, so it never fails this repository's run.
 """
 import sys
 import time
@@ -14,6 +17,10 @@ from playwright.sync_api import sync_playwright
 
 WAKE_TEXT = "get this app back up"
 READY_SELECTOR = '[data-testid="stSidebar"], [data-testid="stAppViewContainer"]'
+
+
+def _slug(url):
+    return url.split("//")[-1].split(".")[0]
 
 
 def find_ready(page):
@@ -65,7 +72,7 @@ def visit(browser, url, timeout_s=300):
         if find_ready(page):
             page.wait_for_timeout(8_000)  # let the page finish rendering before the proof screenshot
             err = app_error(page)
-            page.screenshot(path="keep_awake_last.png", full_page=True)
+            page.screenshot(path=f"keep_awake_{_slug(url)}.png", full_page=True)
             if err:
                 print(f"FAIL  {url}  app shows an error: {err}")
                 page.close()
@@ -78,24 +85,34 @@ def visit(browser, url, timeout_s=300):
             print(f"SLEEP {url}  clicked wake button")
         page.wait_for_timeout(5_000)
     print(f"FAIL  {url}  app did not render within {timeout_s}s")
-    page.screenshot(path="keep_awake_failure.png", full_page=True)
+    page.screenshot(path=f"keep_awake_FAILED_{_slug(url)}.png", full_page=True)
     page.close()
     return False
 
 
-def main(urls):
-    ok = True
+def main(args):
+    required = args[:args.index("--also")] if "--also" in args else args
+    optional = args[args.index("--also") + 1:] if "--also" in args else []
+    required = required or ["https://retro-intake-kp.streamlit.app"]
+    ok, warnings = True, []
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        for url in urls:
+        for url in required + optional:
             try:
-                ok = visit(browser, url) and ok
+                good = visit(browser, url)
             except Exception as exc:  # keep going for the other apps
                 print(f"ERROR {url}  {exc}")
-                ok = False
+                good = False
+            if not good:
+                if url in required:
+                    ok = False
+                else:
+                    warnings.append(url)
         browser.close()
+    for url in warnings:
+        print(f"::warning::{url} did not load; check it on share.streamlit.io")
     return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:] or ["https://retro-intake-kp.streamlit.app"]))
+    sys.exit(main(sys.argv[1:]))

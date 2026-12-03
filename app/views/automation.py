@@ -22,24 +22,7 @@ st.plotly_chart(fig, width="stretch")
 st.caption("Timings are measured live on each run. The first step only exists because the files are synthetic.")
 
 st.subheader("From manual to automated")
-steps = pd.DataFrame([
-    ("Log each file that arrives", "Check the inbox, note it in a spreadsheet", "Hashed and registered on arrival; duplicates rejected",
-     "Nothing arrives unrecorded", 5),
-    ("Spot missing and late files", "Compare against a calendar by memory", "Expected-file list against the due date",
-     "Missing files are chased the next day", 3),
-    ("Open and reformat the file", "Excel, column by column, per client", "Mapping per client in configuration",
-     "Same result every month", 20),
-    ("Tie out control totals", "Sum columns, compare with the trailer", "Count and amount checked automatically",
-     "Cut-off or wrong extract caught", 10),
-    ("Check the records", "Filters and spot checks", "23 SQL rules on every record",
-     "Every record checked, not a sample", 40),
-    ("Compare with last month", "VLOOKUPs between files", "Roll-forward and face-change checks",
-     "Dropped policies found", 25),
-    ("Write the exception report and email", "Copy rows into an email", "Excel report and drafted follow-up",
-     "Specific, consistent requests", 20),
-    ("Load to production", "Manual import after sign-off", "Gate loads clean rows, holds the rest",
-     "Nothing unchecked reaches production", 10),
-], columns=["step", "by hand", "automated", "control gained", "default minutes per file"])
+steps = pd.DataFrame(core.MANUAL_STEPS, columns=["step", "by hand", "automated", "control gained", "default minutes per file"])
 st.dataframe(steps.drop(columns=["default minutes per file"]), hide_index=True, width="stretch")
 
 st.subheader("Time saved: your assumptions")
@@ -50,7 +33,7 @@ with c1:
                           hide_index=True, width="stretch", disabled=["step"], key="mins")
 with c2:
     files = st.number_input("Client files per month", 1, 2000, 12)
-    review = st.number_input("Minutes still spent reviewing each file's results", 0, 120, 10)
+    review = st.number_input("Minutes still spent reviewing each file's results", 0, 120, core.REVIEW_MINUTES_PER_FILE)
     hours = (mins["minutes by hand"].sum() - review) * files / 60
     st.metric("Hours saved per month", f"{max(hours, 0):,.0f}")
     st.metric("Hours saved per year", f"{max(hours, 0) * 12:,.0f}")

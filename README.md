@@ -13,10 +13,12 @@ wrong, load what is right, and tell each client exactly what to fix.
 
 ## The Streamlit app
 
-`streamlit run app/streamlit_app.py` opens an 18-page app that walks through the whole job, top to bottom:
+`streamlit run app/streamlit_app.py` opens a 20-page app that walks through the whole job, top to bottom:
 
 | Section | Page | What you can do |
 | --- | --- | --- |
+| Start here | Leadership briefing | The five-minute version: the problem, proof the control works, what it kept out of production, where risk is concentrated, time saved, how AI is kept safe, and questions to discuss; download as a one-page brief |
+| | 90-day roll-out plan | How the controls would be brought into a working team: first 90 days, who owns what (RACI), success measures, working principles, roll-out risks |
 | Overview | Control room | Click any file on the board of every client, month and file type; read an AI briefing per client |
 | | Executive summary | One page for leadership: month KPIs vs last month, ceded exposure not yet loaded, decisions needed, risk register, narrative, download |
 | | Role coverage | Every responsibility in the job posting, linked to the page that does it |
@@ -128,7 +130,7 @@ client is one entry in `config/clients.yaml`.
 ```bash
 pip install -e ".[dev]"
 python -m retro_intake.pipeline --generate   # build the synthetic inbox, then run everything
-python -m pytest -q                          # 57 tests
+python -m pytest -q                          # 60 tests
 streamlit run app/streamlit_app.py           # the app
 ```
 

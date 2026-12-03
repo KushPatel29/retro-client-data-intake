@@ -117,6 +117,40 @@ def runbook() -> "ai.Runbook":
     return ai.Runbook()
 
 
+# Minutes per file to do each step by hand. Assumptions, not measurements; shared by the Automation page and the briefing.
+MANUAL_STEPS = [
+    ("Log each file that arrives", "Check the inbox, note it in a spreadsheet", "Hashed and registered on arrival; duplicates rejected",
+     "Nothing arrives unrecorded", 5),
+    ("Spot missing and late files", "Compare against a calendar by memory", "Expected-file list against the due date",
+     "Missing files are chased the next day", 3),
+    ("Open and reformat the file", "Excel, column by column, per client", "Mapping per client in configuration",
+     "Same result every month", 20),
+    ("Tie out control totals", "Sum columns, compare with the trailer", "Count and amount checked automatically",
+     "Cut-off or wrong extract caught", 10),
+    ("Check the records", "Filters and spot checks", "23 SQL rules on every record",
+     "Every record checked, not a sample", 40),
+    ("Compare with last month", "VLOOKUPs between files", "Roll-forward and face-change checks",
+     "Dropped policies found", 25),
+    ("Write the exception report and email", "Copy rows into an email", "Excel report and drafted follow-up",
+     "Specific, consistent requests", 20),
+    ("Load to production", "Manual import after sign-off", "Gate loads clean rows, holds the rest",
+     "Nothing unchecked reaches production", 10),
+]
+REVIEW_MINUTES_PER_FILE = 10
+
+
+@st.cache_data(show_spinner=False)
+def _ai_evals(db: str, inbox: str):
+    from retro_intake import aieval
+    return aieval.eval_mapping(Path(inbox)), aieval.eval_ask(Path(db)), aieval.eval_runbook()
+
+
+def ai_evals():
+    """Accuracy of each AI feature on its labelled test set: (mapping, ask the data, runbook)."""
+    res = current()
+    return _ai_evals(str(res["db_path"]), str(res["inbox"]))
+
+
 def cname(cid: str) -> str:
     return config()["clients"].get(cid, {}).get("name", cid)
 

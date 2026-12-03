@@ -1,14 +1,17 @@
 name: keep-app-awake
 
-# Streamlit Community Cloud sleeps apps after ~12 hours without a visit.
-# This visits the live app every 4 hours in a real browser so it never sleeps.
+# Streamlit Community Cloud puts an app to sleep after about 12 hours without a real visit, and GitHub often
+# runs scheduled jobs late or skips them under load. Asking every hour keeps the longest real gap well under
+# 12 hours. Each run opens the apps in a real (headless) browser and clicks the wake button if an app is asleep.
+# This repository's app must load or the run fails; the other portfolio apps are visited too and only reported.
 on:
   schedule:
-    - cron: "17 */4 * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: write   # only to re-enable this workflow (see the last step)
 
 concurrency:
   group: keep-awake
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   wake:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -27,12 +30,35 @@ jobs:
         run: |
           pip install playwright==1.*
           python -m playwright install --with-deps chromium
-      - name: Visit the app
-        run: python scripts/keep_awake.py https://retro-intake-kp.streamlit.app
-      - name: Save screenshot of the live app
+      - name: Visit the apps
+        run: >
+          python scripts/keep_awake.py https://retro-intake-kp.streamlit.app
+          --also
+          https://toronto-fresh-market-pulse.streamlit.app
+          https://aml-transaction-monitoring.streamlit.app
+          https://ask-your-data-kp.streamlit.app
+          https://growthops-os.streamlit.app
+          https://wildfire-prediction-app1.streamlit.app
+          https://kush-network-risk-decision-room.streamlit.app
+          https://kush-asset-management-decision-board.streamlit.app
+          https://kush-clinical-data-dashboard.streamlit.app
+          https://kush-workforce-decision-room.streamlit.app
+          https://corridor-decision-intelligence.streamlit.app
+          https://attribution-vs-truth.streamlit.app
+          https://cost-to-price-calculator.streamlit.app
+          https://cross-sell-rep-console.streamlit.app
+      - name: Save screenshots of the apps
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: keep-awake-screenshot
+          name: keep-awake-screenshots
           path: keep_awake_*.png
+          retention-days: 3
           if-no-files-found: ignore
+      - name: Stop GitHub from disabling this schedule
+        # GitHub turns off scheduled workflows in a public repository after 60 days without activity.
+        # Re-enabling the workflow through the API resets that clock without adding commits.
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-awake.yml/enable" || true

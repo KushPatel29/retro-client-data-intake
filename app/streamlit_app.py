@@ -7,8 +7,12 @@ import core  # noqa: E402
 
 P = "views/"
 pages = {
+    "Start here": [
+        st.Page(P + "briefing.py", title="Leadership briefing", icon=":material/flag:", default=True),
+        st.Page(P + "plan.py", title="90-day roll-out plan", icon=":material/route:"),
+    ],
     "Overview": [
-        st.Page(P + "home.py", title="Control room", icon=":material/dashboard:", default=True),
+        st.Page(P + "home.py", title="Control room", icon=":material/dashboard:"),
         st.Page(P + "executive.py", title="Executive summary", icon=":material/summarize:"),
         st.Page(P + "role.py", title="Role coverage", icon=":material/checklist:"),
     ],
@@ -39,6 +43,7 @@ pages = {
     ],
 }
 nav = st.navigation(pages)
+core.current()  # build the quarter once, with the progress message in the main area, not the sidebar
 
 with st.sidebar:
     st.markdown("### Scenario")

@@ -34,14 +34,7 @@ else:
 st.subheader("AI evaluation")
 st.write("Each AI feature is scored against a labelled test set on every run, so its accuracy is measured rather than "
          "claimed. Results are shown as they come out, misses included.")
-from retro_intake import aieval  # noqa: E402
-
-@st.cache_data(show_spinner=False)
-def _evals(db: str, inbox: str):
-    from pathlib import Path
-    return aieval.eval_mapping(Path(inbox)), aieval.eval_ask(Path(db)), aieval.eval_runbook()
-
-em, ea, er = _evals(str(core.db_path()), str(res["inbox"]))
+em, ea, er = core.ai_evals()
 k = st.columns(4)
 k[0].metric("Mapping assistant: fields right", f"{int(round(em.score.mean() * 12 * len(em)))}/{12 * len(em)}")
 k[1].metric("Ask the data: answers right", f"{int(ea.correct.sum())}/{len(ea)}")
@@ -56,7 +49,7 @@ e3.dataframe(er, hide_index=True, width="stretch")
 e3.caption("Misses are kept visible: the right section still appears in the top three, and every answer cites its sources.")
 
 st.subheader("Automated test suite")
-st.write("57 pytest tests: detection on several seeds and profiles, no false alarms, every rule exercised, expected holds, no critical "
+st.write("60 pytest tests: detection on several seeds and profiles, no false alarms, every rule exercised, expected holds, no critical "
          "record in production, rows loaded + held back = rows received, roll-forward balances, layout mapping, AI helpers, SQL "
          "guardrails, and every app page. The button runs the 38 engine tests; the 18 page tests run in CI.")
 if st.button("Run the engine tests now"):

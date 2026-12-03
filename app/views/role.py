@@ -59,8 +59,10 @@ for group, items in GROUPS.items():
 
 st.subheader("For leadership")
 for label, page, how in [
+        ("The five-minute version", "views/briefing.py", "Problem, proof it works, what it protected, time saved, AI safety, next steps"),
+        ("How it would be rolled out", "views/plan.py", "First 90 days, who owns what, success measures, working principles, risks"),
         ("Monthly executive summary", "views/executive.py", "Where the month stands, exposure not yet loaded, decisions and risks"),
-        ("How it would run on our stack", "views/architecture.py", "SQL Server, ADF or Fabric, Power BI, Azure OpenAI; security; rollout"),
+        ("How it would run on a Microsoft data stack", "views/architecture.py", "SQL Server, ADF or Fabric, Power BI, Azure OpenAI; security; rollout"),
         ("Is the AI any good, and is it safe?", "views/testing.py", "Measured accuracy on labelled test sets; guardrails; AI audit log")]:
     c1, c2 = st.columns([3, 2])
     c1.markdown(f"**{label}**  \n<span class='note'>{how}</span>", unsafe_allow_html=True)
