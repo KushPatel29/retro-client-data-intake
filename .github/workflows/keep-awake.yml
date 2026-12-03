@@ -1,12 +1,14 @@
 name: keep-app-awake
 
 # Streamlit Community Cloud puts an app to sleep after about 12 hours without a real visit, and GitHub often
-# runs scheduled jobs late or skips them under load. Asking every hour keeps the longest real gap well under
-# 12 hours. Each run opens the apps in a real (headless) browser and clicks the wake button if an app is asleep.
+# runs scheduled jobs late or skips them under load (this repository has gone more than 24 hours without one).
+# Several staggered schedules give GitHub more chances to run at least one in every 12 hours. Each run opens the apps in a real (headless) browser and clicks the wake button if an app is asleep.
 # This repository's app must load or the run fails; the other portfolio apps are visited too and only reported.
 on:
   schedule:
     - cron: "23 * * * *"
+    - cron: "41 */2 * * *"
+    - cron: "7 */3 * * *"
   workflow_dispatch:
 
 permissions:
