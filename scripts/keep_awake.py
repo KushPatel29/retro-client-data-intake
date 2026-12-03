@@ -45,6 +45,18 @@ def app_error(page):
     return None
 
 
+def page_title(page):
+    """The app's first heading, to confirm which version is live."""
+    for frame in page.frames:
+        try:
+            h = frame.query_selector("h1")
+            if h:
+                return h.inner_text().strip()[:80]
+        except Exception:
+            pass
+    return "?"
+
+
 def click_wake(page):
     for frame in page.frames:
         try:
@@ -77,7 +89,8 @@ def visit(browser, url, timeout_s=300):
                 print(f"FAIL  {url}  app shows an error: {err}")
                 page.close()
                 return False
-            print(f"OK    {url}  ({'woken up' if woke else 'already awake'}, {time.time() - start:.0f}s)")
+            print(f"OK    {url}  ({'woken up' if woke else 'already awake'}, {time.time() - start:.0f}s)  "
+                  f"page title: {page_title(page)}")
             page.close()
             return True
         if not woke and click_wake(page):
