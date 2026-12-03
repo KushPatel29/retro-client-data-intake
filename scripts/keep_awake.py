@@ -75,53 +75,65 @@ def click_wake(page):
     return False
 
 
-def visit(browser, url, timeout_s=300):
-    page = browser.new_page()
-    page.goto(url, wait_until="domcontentloaded", timeout=120_000)
-    woke = False
+def visit_all(browser, urls, timeout_s=360):
+    """Open every app at once, wake any that sleep, and wait until each has rendered (or time runs out).
+
+    Waking apps in parallel keeps a run to a few minutes even when many apps were asleep."""
+    pages = {}
+    for url in urls:
+        try:
+            pg = browser.new_page()
+            pg.goto(url, wait_until="domcontentloaded", timeout=120_000)
+            pages[url] = {"page": pg, "woke": False, "done": None}
+        except Exception as exc:
+            print(f"ERROR {url}  {exc}")
+            pages[url] = {"page": None, "woke": False, "done": False}
     start = time.time()
-    while time.time() - start < timeout_s:
-        if find_ready(page):
-            page.wait_for_timeout(8_000)  # let the page finish rendering before the proof screenshot
-            err = app_error(page)
-            page.screenshot(path=f"keep_awake_{_slug(url)}.png", full_page=True)
-            if err:
-                print(f"FAIL  {url}  app shows an error: {err}")
-                page.close()
-                return False
-            print(f"OK    {url}  ({'woken up' if woke else 'already awake'}, {time.time() - start:.0f}s)  "
-                  f"page title: {page_title(page)}")
-            page.close()
-            return True
-        if not woke and click_wake(page):
-            woke = True
-            print(f"SLEEP {url}  clicked wake button")
-        page.wait_for_timeout(5_000)
-    print(f"FAIL  {url}  app did not render within {timeout_s}s")
-    page.screenshot(path=f"keep_awake_FAILED_{_slug(url)}.png", full_page=True)
-    page.close()
-    return False
+    while time.time() - start < timeout_s and any(v["done"] is None for v in pages.values()):
+        for url, v in pages.items():
+            if v["done"] is not None:
+                continue
+            page = v["page"]
+            try:
+                if find_ready(page):
+                    page.wait_for_timeout(8_000)  # let the page finish rendering before the proof screenshot
+                    err = app_error(page)
+                    page.screenshot(path=f"keep_awake_{_slug(url)}.png", full_page=True)
+                    if err:
+                        print(f"FAIL  {url}  app shows an error: {err}")
+                        v["done"] = False
+                    else:
+                        print(f"OK    {url}  ({'woken up' if v['woke'] else 'already awake'}, {time.time() - start:.0f}s)  "
+                              f"page title: {page_title(page)}")
+                        v["done"] = True
+                elif not v["woke"] and click_wake(page):
+                    v["woke"] = True
+                    print(f"SLEEP {url}  clicked wake button")
+            except Exception as exc:
+                print(f"ERROR {url}  {exc}")
+                v["done"] = False
+        time.sleep(3)
+    for url, v in pages.items():
+        if v["done"] is None:
+            print(f"FAIL  {url}  app did not render within {timeout_s}s")
+            try:
+                v["page"].screenshot(path=f"keep_awake_FAILED_{_slug(url)}.png", full_page=True)
+            except Exception:
+                pass
+            v["done"] = False
+    return {url: v["done"] for url, v in pages.items()}
 
 
 def main(args):
     required = args[:args.index("--also")] if "--also" in args else args
     optional = args[args.index("--also") + 1:] if "--also" in args else []
     required = required or ["https://retro-intake-kp.streamlit.app"]
-    ok, warnings = True, []
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        for url in required + optional:
-            try:
-                good = visit(browser, url)
-            except Exception as exc:  # keep going for the other apps
-                print(f"ERROR {url}  {exc}")
-                good = False
-            if not good:
-                if url in required:
-                    ok = False
-                else:
-                    warnings.append(url)
+        results = visit_all(browser, required + optional)
         browser.close()
+    ok = all(results[u] for u in required)
+    warnings = [u for u in optional if not results[u]]
     for url in warnings:
         print(f"::warning::{url} did not load; check it on share.streamlit.io")
     return 0 if ok else 1
