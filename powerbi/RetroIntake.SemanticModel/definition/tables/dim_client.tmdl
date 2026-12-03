@@ -1,0 +1,52 @@
+/// One row per ceding client (fictional): treaty, currency and file layout.
+table dim_client
+	lineageTag: 03455490-4568-7eb3-ae50-e6e4a2e025fe
+
+	column cedant_id
+		dataType: string
+		lineageTag: 86dc8886-6f64-d777-bae0-a587519df3fd
+		summarizeBy: none
+		sourceColumn: cedant_id
+
+	column client
+		dataType: string
+		lineageTag: 65b57160-6385-88e0-a77d-698f1ac25585
+		summarizeBy: none
+		sourceColumn: client
+
+	column country
+		dataType: string
+		lineageTag: eab51323-893a-8ae2-852b-3097b90c9570
+		summarizeBy: none
+		sourceColumn: country
+
+	column treaty_id
+		dataType: string
+		lineageTag: e34818f0-6d8f-479b-7a5a-b868834884ee
+		summarizeBy: none
+		sourceColumn: treaty_id
+
+	column currency
+		dataType: string
+		lineageTag: 0b4dba17-b682-5e1b-4151-d62f7e6a3b16
+		summarizeBy: none
+		sourceColumn: currency
+
+	column layout
+		dataType: string
+		lineageTag: c46cfc9b-5382-29b8-777b-81708f87d838
+		summarizeBy: none
+		sourceColumn: layout
+
+	partition dim_client = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\dim_client.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"cedant_id", type text}, {"client", type text}, {"country", type text}, {"treaty_id", type text}, {"currency", type text}, {"layout", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

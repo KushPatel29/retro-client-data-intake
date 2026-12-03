@@ -1,0 +1,79 @@
+/// Inforce roll-forward: opening, movements, closing.
+table fact_rollforward
+	lineageTag: 27daff5a-c753-7064-e16c-cac45b8bb420
+
+	column cedant_id
+		dataType: string
+		isHidden
+		lineageTag: 53720867-cb16-d4cd-545d-fa6a0e80a4ea
+		summarizeBy: none
+		sourceColumn: cedant_id
+
+	column period
+		dataType: string
+		isHidden
+		lineageTag: 1bc58e3e-b9c4-f451-a4e1-bb6ce3328c0f
+		summarizeBy: none
+		sourceColumn: period
+
+	column opening_active
+		dataType: int64
+		formatString: #,0
+		lineageTag: 72d8c932-97ac-a730-02a0-2ff74977a096
+		summarizeBy: none
+		sourceColumn: opening_active
+
+	column lapsed
+		dataType: int64
+		formatString: #,0
+		lineageTag: 129587df-057f-f769-c9e7-54a8c44ac475
+		summarizeBy: none
+		sourceColumn: lapsed
+
+	column claims_terminations
+		dataType: int64
+		formatString: #,0
+		lineageTag: c249fdda-fab8-457f-fd88-47a37a1a56da
+		summarizeBy: none
+		sourceColumn: claims_terminations
+
+	column new_business
+		dataType: int64
+		formatString: #,0
+		lineageTag: c389a380-c1c0-f6f4-f2e0-c8ee119f384c
+		summarizeBy: none
+		sourceColumn: new_business
+
+	column late_reported
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5ec8dfce-fb40-2baa-a5ab-8eaeed423f59
+		summarizeBy: none
+		sourceColumn: late_reported
+
+	column disappeared
+		dataType: int64
+		formatString: #,0
+		lineageTag: 32239d5c-dc53-43e8-644f-87fc9a26bb56
+		summarizeBy: none
+		sourceColumn: disappeared
+
+	column closing_active
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0f2c1592-bd1c-4675-59b3-2078e2c3eccb
+		summarizeBy: none
+		sourceColumn: closing_active
+
+	partition fact_rollforward = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_rollforward.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"cedant_id", type text}, {"period", type text}, {"opening_active", Int64.Type}, {"lapsed", Int64.Type}, {"claims_terminations", Int64.Type}, {"new_business", Int64.Type}, {"late_reported", Int64.Type}, {"disappeared", Int64.Type}, {"closing_active", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,5 @@
+expression DataPath = "C:\Users\kush2\Claude\portfolio-projects\retro-client-data-intake" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 4ace5426-e051-f5de-ae50-9b9d4333f01c
+
+	annotation PBI_ResultType = Text
+

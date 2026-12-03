@@ -1,0 +1,76 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/1.4.0/schema.json",
+  "name": "p_detail",
+  "displayName": "Exception detail",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280,
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "d84720e7b832a8fee993",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_rule"
+              }
+            },
+            "Property": "rule_label"
+          }
+        },
+        "type": "Categorical",
+        "howCreated": "Drillthrough"
+      },
+      {
+        "name": "08ca1e123479647f1179",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_client"
+              }
+            },
+            "Property": "client"
+          }
+        },
+        "type": "Categorical",
+        "howCreated": "Drillthrough"
+      }
+    ]
+  },
+  "pageBinding": {
+    "name": "8d7cb266-3c6b-f4da-4612-b302eb94238d",
+    "type": "Drillthrough",
+    "parameters": [
+      {
+        "name": "cca5d1ba-ee83-7131-80f5-bed24e08aaea",
+        "boundFilter": "d84720e7b832a8fee993",
+        "fieldExpr": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_rule"
+              }
+            },
+            "Property": "rule_label"
+          }
+        }
+      },
+      {
+        "name": "7ed581e8-39df-506f-b7a8-e7c1a81ede5a",
+        "boundFilter": "08ca1e123479647f1179",
+        "fieldExpr": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_client"
+              }
+            },
+            "Property": "client"
+          }
+        }
+      }
+    ]
+  }
+}

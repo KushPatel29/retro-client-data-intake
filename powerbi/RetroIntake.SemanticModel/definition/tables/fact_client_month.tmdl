@@ -1,0 +1,93 @@
+/// Quality scorecard per client and month.
+table fact_client_month
+	lineageTag: 49272b39-1277-24ec-bb52-f4c4cc0d3b48
+
+	column cedant_id
+		dataType: string
+		isHidden
+		lineageTag: e0b77cd4-aed1-3d2e-b704-d7c4bf438652
+		summarizeBy: none
+		sourceColumn: cedant_id
+
+	column period
+		dataType: string
+		isHidden
+		lineageTag: 05fb636a-0cf0-0032-1d8e-d9009d541d2f
+		summarizeBy: none
+		sourceColumn: period
+
+	column files_expected
+		dataType: int64
+		formatString: #,0
+		lineageTag: d0837b26-94fc-0d16-8753-1120f0aa32b5
+		summarizeBy: none
+		sourceColumn: files_expected
+
+	column files_received
+		dataType: int64
+		formatString: #,0
+		lineageTag: 88dbd600-3bc9-3028-6323-e3dadc4fba78
+		summarizeBy: none
+		sourceColumn: files_received
+
+	column files_missing
+		dataType: int64
+		formatString: #,0
+		lineageTag: dd0f88a1-4c60-d0c2-596b-2e02888629ec
+		summarizeBy: none
+		sourceColumn: files_missing
+
+	column files_held
+		dataType: int64
+		formatString: #,0
+		lineageTag: dc62665b-d393-64b9-194f-4ee70b8b2dad
+		summarizeBy: none
+		sourceColumn: files_held
+
+	column files_late
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2082442b-9c53-4f8e-b383-b1d61b7c40f5
+		summarizeBy: none
+		sourceColumn: files_late
+
+	column rows_received
+		dataType: int64
+		formatString: #,0
+		lineageTag: 07a64891-0a5c-6fce-9dbb-95d7831308ae
+		summarizeBy: none
+		sourceColumn: rows_received
+
+	column rows_held_back
+		dataType: int64
+		formatString: #,0
+		lineageTag: a7c1933f-1a75-57b2-e191-b41d4dd304e5
+		summarizeBy: none
+		sourceColumn: rows_held_back
+
+	column rows_with_warnings
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5fe5f4fb-d212-676f-6446-45e3375f1607
+		summarizeBy: none
+		sourceColumn: rows_with_warnings
+
+	column quality_score
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 4a412b96-7b7d-00bc-eb6a-d51d54c393a9
+		summarizeBy: none
+		sourceColumn: quality_score
+
+	partition fact_client_month = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_client_month.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"cedant_id", type text}, {"period", type text}, {"files_expected", Int64.Type}, {"files_received", Int64.Type}, {"files_missing", Int64.Type}, {"files_held", Int64.Type}, {"files_late", Int64.Type}, {"rows_received", Int64.Type}, {"rows_held_back", Int64.Type}, {"rows_with_warnings", Int64.Type}, {"quality_score", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

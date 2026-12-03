@@ -1,0 +1,37 @@
+/// Gate outcomes for a file.
+table dim_decision
+	lineageTag: 45367bc0-0629-9ca0-a4e1-86ea89b08237
+
+	column decision
+		dataType: string
+		lineageTag: 544ccfde-033d-03e2-4428-d3b2b7b2a7ab
+		summarizeBy: none
+		sourceColumn: decision
+
+	column decision_label
+		dataType: string
+		lineageTag: a3ca8d3c-fbdc-7c68-201a-afcaa44226b3
+		summarizeBy: none
+		sourceColumn: decision_label
+		sortByColumn: sort_order
+
+	column sort_order
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 38673184-f3f0-ba30-4b89-dff4363c4c8a
+		summarizeBy: none
+		sourceColumn: sort_order
+
+	partition dim_decision = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\dim_decision.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"decision", type text}, {"decision_label", type text}, {"sort_order", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

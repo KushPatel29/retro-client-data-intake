@@ -1,0 +1,5 @@
+cedant_id,client,country,treaty_id,currency,layout
+C01,Northbridge Life Re,Canada,NBL-YRT-2019,CAD,csv
+C02,Harbourline Reinsurance Co.,United States,HRL-CQS-2021,USD,pipe
+C03,Kestrel Re Asia Pte.,Singapore,KRA-YRT-2020,USD,xlsx
+C04,Atlantic Mutual Re plc,United Kingdom,AMR-QS-2018,GBP,fixed

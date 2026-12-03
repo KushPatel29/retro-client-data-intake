@@ -40,6 +40,8 @@ def test_testing_page_states_the_real_test_counts(request):
     if len(items) < 50:
         pytest.skip("only meaningful when the whole suite is collected")
     app_tests = sum(1 for i in items if i.nodeid.startswith("tests/test_app.py"))
+    pbi_tests = sum(1 for i in items if i.nodeid.startswith("tests/test_powerbi.py"))
     text = (Path(__file__).resolve().parents[1] / "app" / "views" / "testing.py").read_text()
     assert f"{len(items)} pytest tests" in text
-    assert f"the {len(items) - app_tests} engine tests" in text and f"the {app_tests} app page tests" in text
+    assert f"the {len(items) - app_tests - pbi_tests} engine tests" in text
+    assert f"the {app_tests} app page tests and {pbi_tests} Power BI checks" in text

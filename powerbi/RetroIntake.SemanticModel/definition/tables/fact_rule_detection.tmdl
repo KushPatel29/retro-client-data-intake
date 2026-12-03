@@ -1,0 +1,37 @@
+/// Planted problems and how many each check caught (test data answer key).
+table fact_rule_detection
+	lineageTag: 1abcfff4-1221-e2eb-1a50-dd1a2514b6c0
+
+	column rule_id
+		dataType: string
+		isHidden
+		lineageTag: d8d9ea35-d832-73c3-4f27-997c42090abf
+		summarizeBy: none
+		sourceColumn: rule_id
+
+	column planted
+		dataType: int64
+		formatString: #,0
+		lineageTag: 98cedc54-1050-b986-87eb-6c803ee6166c
+		summarizeBy: none
+		sourceColumn: planted
+
+	column caught
+		dataType: int64
+		formatString: #,0
+		lineageTag: bcba0d0d-b691-81e4-34d2-3c007a1e18d7
+		summarizeBy: none
+		sourceColumn: caught
+
+	partition fact_rule_detection = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_rule_detection.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"rule_id", type text}, {"planted", Int64.Type}, {"caught", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

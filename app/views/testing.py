@@ -49,13 +49,15 @@ e3.dataframe(er, hide_index=True, width="stretch")
 e3.caption("Misses are kept visible: the right section still appears in the top three, and every answer cites its sources.")
 
 st.subheader("Automated test suite")
-st.write("61 pytest tests: detection on several seeds and profiles, no false alarms, every rule exercised, expected holds, no critical "
+st.write("321 pytest tests: detection on several seeds and profiles, no false alarms, every rule exercised, expected holds, no critical "
          "record in production, rows loaded + held back = rows received, roll-forward balances, layout mapping, AI helpers, SQL "
-         "guardrails, and every app page. The button runs the 39 engine tests; the 22 app page tests run in CI.")
+         "guardrails, every app page, and the Power BI project (fields, measures, data keys, and every report file against "
+         "Microsoft's schema). The button runs the 39 engine tests; the 22 app page tests and 260 Power BI checks run in CI.")
 if st.button("Run the engine tests now"):
     with st.spinner("Running pytest (about 30 seconds)..."):
         p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(core.ROOT / "tests"),
-                            "--ignore", str(core.ROOT / "tests" / "test_app.py")],
+                            "--ignore", str(core.ROOT / "tests" / "test_app.py"),
+                            "--ignore", str(core.ROOT / "tests" / "test_powerbi.py")],
                            capture_output=True, text=True, cwd=core.ROOT, timeout=300)
     (st.success if p.returncode == 0 else st.error)(p.stdout.strip().splitlines()[-1] if p.stdout.strip() else "No output")
     st.code(p.stdout[-3000:], language=None)

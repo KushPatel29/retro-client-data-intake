@@ -1,0 +1,165 @@
+exception_id,file_id,cedant_id,period,file_type,rule_id,row_num,record_key,detail
+1,F0003,C03,2026-07,inforce,IF007,1516,KR-001516|1,"Face 32,000,000 is above the 20,000,000 jumbo limit"
+2,F0003,C03,2026-07,inforce,IF009,216,KR-000216|1,"Unknown code: sex ""UNKNOWN"""
+3,F0003,C03,2026-07,inforce,IF009,1139,KR-001139|1,"Unknown code: sex ""UNKNOWN"""
+4,F0003,C03,2026-07,inforce,IF009,1427,KR-001427|1,"Unknown code: sex ""UNKNOWN"""
+5,F0004,C01,2026-07,billing,BL001,3018,NBL0003031|1,No matching policy in the 2026-07 inforce file
+6,F0004,C01,2026-07,billing,BL001,3019,NBL0003032|1,No matching policy in the 2026-07 inforce file
+7,F0004,C01,2026-07,billing,BL005,1347,NBL0001352|1,"Billed 450.40, treaty rate gives 22.52"
+8,F0004,C01,2026-07,billing,BL005,2513,NBL0002523|1,"Billed 10,432.60, treaty rate gives 521.63"
+9,F0005,C02,2026-07,inforce,IF003,703,400004921|1,"Unreadable date: issue date ""02/30/2025"""
+10,F0005,C02,2026-07,inforce,IF003,2098,400014686|1,"Unreadable date: issue date ""02/30/2025"""
+11,F0005,C02,2026-07,inforce,IF003,3623,400025361|1,"Unreadable date: issue date ""02/30/2025"""
+12,F0005,C02,2026-07,inforce,IF008,113,400000791|1,Retro share 1.5
+13,F0005,C02,2026-07,inforce,IF008,880,400006160|1,Retro share 1.5
+14,F0007,C01,2026-07,inforce,IF001,475,NBL0000475|1,Missing date of birth
+15,F0007,C01,2026-07,inforce,IF001,1263,NBL0001263|1,Missing date of birth
+16,F0007,C01,2026-07,inforce,IF001,2563,NBL0002563|1,Missing date of birth
+17,F0007,C01,2026-07,inforce,IF001,2796,NBL0002796|1,Missing date of birth
+18,F0007,C01,2026-07,inforce,IF005,11,NBL0000011|1,Issue age 61 but DOB gives 56
+19,F0007,C01,2026-07,inforce,IF005,137,NBL0000137|1,Issue age 62 but DOB gives 57
+20,F0007,C01,2026-07,inforce,IF005,1152,NBL0001152|1,Issue age 70 but DOB gives 65
+21,F0009,C02,2026-07,billing,BL005,789,400005558|1,"Billed 352.20, treaty rate gives 17.61"
+22,F0009,C02,2026-07,billing,BL005,2664,400018746|1,"Billed 3,095.60, treaty rate gives 154.78"
+23,F0009,C02,2026-07,billing,BL005,2976,400020944|1,"Billed 859.60, treaty rate gives 42.98"
+24,F0010,C04,2026-07,inforce,IF004,376,AMR00000376|1,DOB 2012-04-29 is after issue date 2010-05-30
+25,F0010,C04,2026-07,inforce,IF004,1101,AMR00001101|1,DOB 2012-08-09 is after issue date 2010-09-09
+26,F0010,C04,2026-07,inforce,IF008,1441,AMR00001441|1,Retro share 1.5
+27,F0011,C04,2026-07,billing,BL002,2340,AMR00002352|1,Premium -283.97 with transaction RENEWAL
+28,F0011,C04,2026-07,billing,BL004,1144,AMR00001152|1,Same line appears 2 times
+29,F0011,C04,2026-07,billing,BL004,2514,AMR00001152|1,Same line appears 2 times
+30,F0012,C02,2026-07,claims,CL001,5,C02C000005,Policy 400028287 not found in any inforce file
+31,F0012,C02,2026-07,claims,CL002,1,C02C000001,"Event 2015-11-21, policy issued 2016-01-05"
+32,F0013,C02,2026-08,billing,BL002,136,400000959|1,Premium -3.06 with transaction RENEWAL
+33,F0013,C02,2026-08,billing,BL002,2496,400017682|1,Premium -450.38 with transaction RENEWAL
+34,F0013,C02,2026-08,billing,BL002,3826,400027083|1,Premium -45.56 with transaction RENEWAL
+35,F0013,C02,2026-08,billing,BL003,4037,400027909|1,Policy status is LAPSED
+36,F0013,C02,2026-08,billing,BL003,4038,400027230|1,Policy status is LAPSED
+37,F0013,C02,2026-08,billing,FL001,,,"Control says 4,041 records, file has 4,038"
+38,F0014,C01,2026-08,inforce,IF002,518,NBL0000521|1,Appears 2 times in this file
+39,F0014,C01,2026-08,inforce,IF002,1120,NBL0001128|1,Appears 2 times in this file
+40,F0014,C01,2026-08,inforce,IF002,1412,NBL0001421|2,Appears 2 times in this file
+41,F0014,C01,2026-08,inforce,IF002,3042,NBL0001421|2,Appears 2 times in this file
+42,F0014,C01,2026-08,inforce,IF002,3043,NBL0001128|1,Appears 2 times in this file
+43,F0014,C01,2026-08,inforce,IF002,3044,NBL0000521|1,Appears 2 times in this file
+44,F0014,C01,2026-08,inforce,IF007,3041,NBL0003064|1,"Face 40,000,000 is above the 25,000,000 jumbo limit"
+45,F0014,C01,2026-08,inforce,IF009,376,NBL0000379|1,"Unknown code: sex ""X"""
+46,F0014,C01,2026-08,inforce,IF009,2971,NBL0002992|1,"Unknown code: sex ""X"""
+47,F0014,C01,2026-08,inforce,IF010,3040,NBL0003063|1,"Issue age 88, treaty allows 18-85"
+48,F0015,C03,2026-08,inforce,IF002,526,KR-000531|1,Appears 2 times in this file
+49,F0015,C03,2026-08,inforce,IF002,1006,KR-001014|1,Appears 2 times in this file
+50,F0015,C03,2026-08,inforce,IF002,1522,KR-000531|1,Appears 2 times in this file
+51,F0015,C03,2026-08,inforce,IF002,1523,KR-001014|1,Appears 2 times in this file
+52,F0015,C03,2026-08,inforce,IF005,255,KR-000259|1,Issue age 40 but DOB gives 35
+53,F0015,C03,2026-08,inforce,IF005,512,KR-000517|1,Issue age 49 but DOB gives 44
+54,F0015,C03,2026-08,inforce,IF007,1506,KR-001516|1,"Face 32,000,000 is above the 20,000,000 jumbo limit"
+55,F0015,C03,2026-08,inforce,RF002,1203,KR-001211|1,"Face 327,000 last month, 981,000 now"
+56,F0016,C01,2026-08,claims,CL003,1,C01C000014,"Claim 225,000.00, ceded amount 75,000.00"
+57,F0019,C02,2026-08,inforce,IF001,1829,400012887|1,Missing date of birth
+58,F0019,C02,2026-08,inforce,IF001,3815,400026894|1,Missing date of birth
+59,F0019,C02,2026-08,inforce,IF011,2706,400019089|1,"Currency EUR, treaty is USD"
+60,F0019,C02,2026-08,inforce,IF011,3537,400024934|1,"Currency EUR, treaty is USD"
+61,F0019,C02,2026-08,inforce,RF003,4053,400028574|1,"Not in last month's file, issued 2020-03-28 (late-reported business?)"
+62,F0019,C02,2026-08,inforce,RF003,4054,400028581|1,"Not in last month's file, issued 2020-12-12 (late-reported business?)"
+63,F0020,C01,2026-08,billing,BL004,459,NBL0000464|1,Same line appears 2 times
+64,F0020,C01,2026-08,billing,BL004,805,NBL0000813|1,Same line appears 2 times
+65,F0020,C01,2026-08,billing,BL004,3022,NBL0000813|1,Same line appears 2 times
+66,F0020,C01,2026-08,billing,BL004,3023,NBL0000464|1,Same line appears 2 times
+67,F0021,C01,2026-08,billing,FL005,,,Identical to F0020 (same SHA-256); not processed again
+68,F0022,C04,2026-08,billing,FL006,,,"Due 2026-09-10, received 2026-09-14 (4 days late)"
+69,F0023,C04,2026-08,inforce,FL006,,,"Due 2026-09-10, received 2026-09-14 (4 days late)"
+70,F0023,C04,2026-08,inforce,IF001,1259,AMR00001271|1,Missing date of birth
+71,F0023,C04,2026-08,inforce,IF001,1444,AMR00001458|1,Missing date of birth
+72,F0023,C04,2026-08,inforce,IF001,1721,AMR00001735|1,Missing date of birth
+73,F0023,C04,2026-08,inforce,RF001,,AMR00002113|1,"ACTIVE in 2026-07, not in this file and no termination reported"
+74,F0023,C04,2026-08,inforce,RF001,,AMR00000789|1,"ACTIVE in 2026-07, not in this file and no termination reported"
+75,F0024,C04,2026-08,claims,FL006,,,"Due 2026-09-10, received 2026-09-14 (4 days late)"
+76,F0027,C03,2026-09,inforce,FL002,,,"Control total 821,071,345.67, file adds to 821,059,000.00 (diff -12,345.67)"
+77,F0027,C03,2026-09,inforce,IF003,326,KR-000331|1,"Unreadable date: issue date ""30/02/2025"""
+78,F0027,C03,2026-09,inforce,IF003,1444,KR-001461|1,"Unreadable date: issue date ""30/02/2025"""
+79,F0027,C03,2026-09,inforce,IF007,1496,KR-001516|1,"Face 32,000,000 is above the 20,000,000 jumbo limit"
+80,F0027,C03,2026-09,inforce,RF003,1527,KR-001547|1,"Not in last month's file, issued 2020-10-12 (late-reported business?)"
+81,F0029,C04,2026-09,inforce,IF011,3,AMR00000003|1,"Currency EUR, treaty is GBP"
+82,F0029,C04,2026-09,inforce,IF011,7,AMR00000007|1,"Currency EUR, treaty is GBP"
+83,F0029,C04,2026-09,inforce,IF011,68,AMR00000068|1,"Currency EUR, treaty is GBP"
+84,F0029,C04,2026-09,inforce,IF011,183,AMR00000196|1,"Currency EUR, treaty is GBP"
+85,F0029,C04,2026-09,inforce,IF011,215,AMR00000229|1,"Currency EUR, treaty is GBP"
+86,F0029,C04,2026-09,inforce,IF011,324,AMR00000343|1,"Currency EUR, treaty is GBP"
+87,F0029,C04,2026-09,inforce,IF011,361,AMR00000381|1,"Currency EUR, treaty is GBP"
+88,F0029,C04,2026-09,inforce,IF011,379,AMR00000399|1,"Currency EUR, treaty is GBP"
+89,F0029,C04,2026-09,inforce,IF011,423,AMR00000443|1,"Currency EUR, treaty is GBP"
+90,F0029,C04,2026-09,inforce,IF011,466,AMR00000490|1,"Currency EUR, treaty is GBP"
+91,F0029,C04,2026-09,inforce,IF011,483,AMR00000507|1,"Currency EUR, treaty is GBP"
+92,F0029,C04,2026-09,inforce,IF011,606,AMR00000636|1,"Currency EUR, treaty is GBP"
+93,F0029,C04,2026-09,inforce,IF011,608,AMR00000638|1,"Currency EUR, treaty is GBP"
+94,F0029,C04,2026-09,inforce,IF011,657,AMR00000688|1,"Currency EUR, treaty is GBP"
+95,F0029,C04,2026-09,inforce,IF011,750,AMR00000784|1,"Currency EUR, treaty is GBP"
+96,F0029,C04,2026-09,inforce,IF011,754,AMR00000788|2,"Currency EUR, treaty is GBP"
+97,F0029,C04,2026-09,inforce,IF011,773,AMR00000811|1,"Currency EUR, treaty is GBP"
+98,F0029,C04,2026-09,inforce,IF011,808,AMR00000847|1,"Currency EUR, treaty is GBP"
+99,F0029,C04,2026-09,inforce,IF011,853,AMR00000897|1,"Currency EUR, treaty is GBP"
+100,F0029,C04,2026-09,inforce,IF011,872,AMR00000917|1,"Currency EUR, treaty is GBP"
+101,F0029,C04,2026-09,inforce,IF011,963,AMR00001009|1,"Currency EUR, treaty is GBP"
+102,F0029,C04,2026-09,inforce,IF011,980,AMR00001026|1,"Currency EUR, treaty is GBP"
+103,F0029,C04,2026-09,inforce,IF011,994,AMR00001040|1,"Currency EUR, treaty is GBP"
+104,F0029,C04,2026-09,inforce,IF011,1070,AMR00001122|1,"Currency EUR, treaty is GBP"
+105,F0029,C04,2026-09,inforce,IF011,1125,AMR00001182|1,"Currency EUR, treaty is GBP"
+106,F0029,C04,2026-09,inforce,IF011,1172,AMR00001232|1,"Currency EUR, treaty is GBP"
+107,F0029,C04,2026-09,inforce,IF011,1189,AMR00001250|1,"Currency EUR, treaty is GBP"
+108,F0029,C04,2026-09,inforce,IF011,1244,AMR00001308|1,"Currency EUR, treaty is GBP"
+109,F0029,C04,2026-09,inforce,IF011,1256,AMR00001321|1,"Currency EUR, treaty is GBP"
+110,F0029,C04,2026-09,inforce,IF011,1263,AMR00001328|1,"Currency EUR, treaty is GBP"
+111,F0029,C04,2026-09,inforce,IF011,1275,AMR00001340|1,"Currency EUR, treaty is GBP"
+112,F0029,C04,2026-09,inforce,IF011,1344,AMR00001411|1,"Currency EUR, treaty is GBP"
+113,F0029,C04,2026-09,inforce,IF011,1346,AMR00001413|1,"Currency EUR, treaty is GBP"
+114,F0029,C04,2026-09,inforce,IF011,1377,AMR00001447|1,"Currency EUR, treaty is GBP"
+115,F0029,C04,2026-09,inforce,IF011,1407,AMR00001480|1,"Currency EUR, treaty is GBP"
+116,F0029,C04,2026-09,inforce,IF011,1412,AMR00001485|1,"Currency EUR, treaty is GBP"
+117,F0029,C04,2026-09,inforce,IF011,1476,AMR00001550|1,"Currency EUR, treaty is GBP"
+118,F0029,C04,2026-09,inforce,IF011,1498,AMR00001572|1,"Currency EUR, treaty is GBP"
+119,F0029,C04,2026-09,inforce,IF011,1518,AMR00001592|1,"Currency EUR, treaty is GBP"
+120,F0029,C04,2026-09,inforce,IF011,1578,AMR00001656|1,"Currency EUR, treaty is GBP"
+121,F0029,C04,2026-09,inforce,IF011,1595,AMR00001674|1,"Currency EUR, treaty is GBP"
+122,F0029,C04,2026-09,inforce,IF011,1637,AMR00001717|1,"Currency EUR, treaty is GBP"
+123,F0029,C04,2026-09,inforce,IF011,1648,AMR00001728|1,"Currency EUR, treaty is GBP"
+124,F0029,C04,2026-09,inforce,IF011,1657,AMR00001738|1,"Currency EUR, treaty is GBP"
+125,F0029,C04,2026-09,inforce,IF011,1699,AMR00001780|1,"Currency EUR, treaty is GBP"
+126,F0029,C04,2026-09,inforce,IF011,1731,AMR00001814|1,"Currency EUR, treaty is GBP"
+127,F0029,C04,2026-09,inforce,IF011,1736,AMR00001819|1,"Currency EUR, treaty is GBP"
+128,F0029,C04,2026-09,inforce,IF011,1741,AMR00001824|1,"Currency EUR, treaty is GBP"
+129,F0029,C04,2026-09,inforce,IF011,1769,AMR00001852|1,"Currency EUR, treaty is GBP"
+130,F0029,C04,2026-09,inforce,IF011,1868,AMR00001957|1,"Currency EUR, treaty is GBP"
+131,F0029,C04,2026-09,inforce,IF011,1885,AMR00001974|1,"Currency EUR, treaty is GBP"
+132,F0029,C04,2026-09,inforce,IF011,1890,AMR00001979|1,"Currency EUR, treaty is GBP"
+133,F0029,C04,2026-09,inforce,IF011,1906,AMR00001995|2,"Currency EUR, treaty is GBP"
+134,F0029,C04,2026-09,inforce,IF011,2004,AMR00002096|1,"Currency EUR, treaty is GBP"
+135,F0029,C04,2026-09,inforce,IF011,2077,AMR00002174|2,"Currency EUR, treaty is GBP"
+136,F0029,C04,2026-09,inforce,IF011,2166,AMR00002266|1,"Currency EUR, treaty is GBP"
+137,F0029,C04,2026-09,inforce,IF011,2167,AMR00002267|1,"Currency EUR, treaty is GBP"
+138,F0029,C04,2026-09,inforce,IF011,2175,AMR00002275|1,"Currency EUR, treaty is GBP"
+139,F0029,C04,2026-09,inforce,IF011,2203,AMR00002305|1,"Currency EUR, treaty is GBP"
+140,F0029,C04,2026-09,inforce,IF011,2211,AMR00002314|1,"Currency EUR, treaty is GBP"
+141,F0030,C02,2026-09,inforce,FL003,,,Agreed column 'TobaccoCd' is missing
+142,F0030,C02,2026-09,inforce,FL007,,,Column 'TobaccoUse' is not in the agreed layout
+143,F0030,C02,2026-09,inforce,IF006,2885,400020503|1,Face amount 0.0
+144,F0030,C02,2026-09,inforce,IF010,4065,400028868|1,"Issue age 83, treaty allows 18-80"
+145,F0030,C02,2026-09,inforce,IF010,4066,400028875|1,"Issue age 83, treaty allows 18-80"
+146,F0030,C02,2026-09,inforce,RF001,,400026236|1,"ACTIVE in 2026-08, not in this file and no termination reported"
+147,F0030,C02,2026-09,inforce,RF001,,400012614|1,"ACTIVE in 2026-08, not in this file and no termination reported"
+148,F0032,C03,2026-09,billing,BL001,1523,KR-001548|1,No matching policy in the 2026-09 inforce file
+149,F0032,C03,2026-09,billing,BL003,1524,KR-001501|1,Policy status is LAPSED
+150,F0033,C01,2026-09,inforce,IF004,1658,NBL0001678|1,DOB 2018-09-21 is after issue date 2016-10-21
+151,F0033,C01,2026-09,inforce,IF004,2895,NBL0002938|1,DOB 2021-12-04 is after issue date 2020-01-04
+152,F0033,C01,2026-09,inforce,IF006,67,NBL0000068|1,Face amount 0.0
+153,F0033,C01,2026-09,inforce,IF006,2192,NBL0002220|1,Face amount 0.0
+154,F0033,C01,2026-09,inforce,IF007,3017,NBL0003064|1,"Face 40,000,000 is above the 25,000,000 jumbo limit"
+155,F0033,C01,2026-09,inforce,IF010,3016,NBL0003063|1,"Issue age 88, treaty allows 18-85"
+156,F0033,C01,2026-09,inforce,RF001,,NBL0001548|1,"ACTIVE in 2026-08, not in this file and no termination reported"
+157,F0033,C01,2026-09,inforce,RF001,,NBL0002266|1,"ACTIVE in 2026-08, not in this file and no termination reported"
+158,F0033,C01,2026-09,inforce,RF001,,NBL0001565|1,"ACTIVE in 2026-08, not in this file and no termination reported"
+159,F0033,C01,2026-09,inforce,RF002,2210,NBL0002238|1,"Face 717,000 last month, 2,151,000 now"
+160,F0033,C01,2026-09,inforce,RF002,2969,NBL0003013|1,"Face 286,000 last month, 858,000 now"
+161,F0034,C02,2026-09,claims,CL004,5,C02C000033,Inforce status for 2026-09 is still ACTIVE
+162,F0035,C04,2026-09,claims,CL001,3,C04C000028,Policy AMR00002575 not found in any inforce file
+163,F0035,C04,2026-09,claims,CL003,1,C04C000026,"Claim 195,750.00, ceded amount 65,250.00"
+164,,C03,2026-08,claims,FL004,,,Expected Kestrel_claims_202608.xlsx by 2026-09-10; 35 days overdue

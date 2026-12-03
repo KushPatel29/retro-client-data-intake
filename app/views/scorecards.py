@@ -58,31 +58,32 @@ st.dataframe(pf[["client", "period", "currency", "policies_loaded", "face_amount
 st.caption("Production only: client-months whose inforce file was held are not in this table until the client resends. "
            "Amounts are in each treaty's own currency.")
 
-st.subheader("Power BI extracts")
-st.write("A small star schema, written as CSV on every run: `dim_cedant`, `dim_rule`, `fact_file`, `fact_exception`, "
-         "`fact_client_month`, `fact_rollforward`, `fact_portfolio`. Relate the facts to the dimensions on `cedant_id` and "
-         "`rule_id` and the scorecards above rebuild in Power BI.")
+st.subheader("Power BI report")
+st.write("The same run feeds a six-page Power BI report, built as a Power BI project (PBIP) in the repository: a star "
+         "schema of 15 tables, 20 relationships and over 100 DAX measures. The pages cover the quarter overview, file "
+         "intake, exceptions and root cause, exception detail (a drill-through page), portfolio and roll-forward, and "
+         "controls and testing. The model and report are generated in code and checked against Microsoft's published "
+         "schemas in CI.")
+st.markdown("[Open the Power BI project on GitHub](https://github.com/KushPatel29/retro-client-data-intake/tree/main/powerbi)"
+            " · the CSVs below are exactly what the model imports, from this run.")
 folder = Path(res["out"]) / "powerbi"
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
     for f in sorted(folder.glob("*.csv")):
         z.write(f, f.name)
-with st.expander("DAX measures for the Power BI model"):
-    st.code("""Rows Received = SUM ( fact_file[row_count] )
-Rows Held Back = SUM ( fact_file[critical_rows] )
-Row Pass Rate = DIVIDE ( [Rows Received] - [Rows Held Back], [Rows Received] )
-Files Expected = COUNTROWS ( FILTER ( fact_file, fact_file[decision] <> "REJECTED" ) )
-Files On Time =
-    CALCULATE ( [Files Expected], fact_file[decision] <> "MISSING", fact_file[days_late] = 0 )
-Files Loaded = CALCULATE ( [Files Expected], fact_file[decision] = "GO" )
-Controls Agree = CALCULATE ( [Files Expected], fact_file[controls_ok] = TRUE () )
-Quality Score =
-    100 * ( 0.25 * [Row Pass Rate]
-          + 0.25 * DIVIDE ( [Controls Agree], [Files Expected] )
-          + 0.25 * DIVIDE ( [Files On Time], [Files Expected] )
-          + 0.25 * DIVIDE ( [Files Loaded], [Files Expected] ) )
-Quality Score vs Last Month =
-    [Quality Score] - CALCULATE ( [Quality Score], PREVIOUSMONTH ( dim_date[date] ) )
-Critical Exceptions = CALCULATE ( COUNTROWS ( fact_exception ), dim_rule[severity] = "CRITICAL" )""", language="dax")
-    st.caption("dim_date is a standard date table related to the period; the other tables are in the extract.")
-st.download_button("Download the Power BI extracts (zip)", buf.getvalue(), file_name="retro_intake_powerbi.zip")
+with st.expander("A few of the model's DAX measures"):
+    st.code("""Records Loaded =
+    CALCULATE ( SUM ( fact_file[row_count] ) - SUM ( fact_file[critical_rows] ), fact_file[decision] = "GO" )
+
+Records Held Back = SUM ( fact_file[critical_rows] )
+
+Quality Score Latest =
+    VAR vLatest = CALCULATE ( MAX ( dim_period[period_index] ), ALLSELECTED ( dim_period ) )
+    RETURN CALCULATE ( [Quality Score], REMOVEFILTERS ( dim_period ), dim_period[period_index] = vLatest )
+
+Unexplained Movement =
+    [Opening Active] - [Lapsed] - [Claim Terminations] + [New Business] + [Late Reported]
+        - [Disappeared] - [Closing Active]""", language="dax")
+    st.caption("KPI tiles are SVG images drawn by DAX measures; colours, captions and the written summaries are "
+               "measures too, so every page follows the filters.")
+st.download_button("Download this run's Power BI data (zip)", buf.getvalue(), file_name="retro_intake_powerbi.zip")

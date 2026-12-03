@@ -114,7 +114,10 @@ section(3, "What did it protect this quarter?")
 k = st.columns(4)
 k[0].metric("Files loaded", f"{t['files_go']} of {t['files_registered']}")
 k[1].metric("Whole files held for resend", f"{t['files_hold']}", help=f"{held_rows:,} records in those files")
-k[2].metric("Bad records held back from loaded files", f"{t['rows_held_back']:,}")
+held_in_go = int(fs.loc[fs.decision == "GO", "critical_rows"].sum())
+k[2].metric("Records held back for correction", f"{t['rows_held_back']:,}",
+            help=f"Every record that failed a critical check: {held_in_go:,} from files that loaded "
+                 f"(the rest of each file loaded), {t['rows_held_back'] - held_in_go:,} inside the files held for resend.")
 k[3].metric("Missing or duplicate files caught", f"{t['files_missing'] + t['files_rejected']}")
 lines = []
 for _, e in exposure.iterrows():
@@ -223,7 +226,7 @@ brief = [
     f"- {sc['caught']} of {sc['planted']} planted problems caught by {t['checks']} checks; "
     f"{len(sc['false_alarms'])} false alarms",
     f"- {t['files_go']} of {t['files_registered']} files loaded; {t['files_hold']} held for resend; "
-    f"{t['rows_held_back']:,} bad records held back; {crit_in_prod} critical records in production",
+    f"{t['rows_held_back']:,} records held back for correction; {crit_in_prod} critical records in production",
     *[f"- Kept out of production until corrected: {x.replace('**', '')}" for x in lines],
     f"- Estimated manual work removed: about {hours_by_hand - hours_review:,.0f} hours per quarter "
     f"(assumption: {manual_min} min per file by hand, {core.REVIEW_MINUTES_PER_FILE} min review)",

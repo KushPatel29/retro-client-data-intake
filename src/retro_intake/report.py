@@ -3,6 +3,7 @@ Power BI extracts and the JSON that feeds the dashboard."""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from datetime import date, timedelta
 
 import duckdb
@@ -250,18 +251,79 @@ def followups(con, cfg, root=OUTPUT) -> list[str]:
     return written
 
 
+POWERBI_TABLES = {
+    # Dimensions
+    "dim_client": "SELECT cedant_id, cedant_name AS client, country, treaty_id, currency, file_format AS layout "
+                  "FROM ref_cedant ORDER BY cedant_id",
+    "dim_period": "SELECT DISTINCT period, strftime(CAST(period || '-01' AS DATE), '%Y-%m-%d') AS period_start, "
+                  "strftime(CAST(period || '-01' AS DATE), '%b %Y') AS month_label, "
+                  "year(CAST(period || '-01' AS DATE)) * 12 + month(CAST(period || '-01' AS DATE)) AS period_index "
+                  "FROM file_register ORDER BY period",
+    "dim_file_type": "SELECT * FROM (VALUES ('inforce', 'Inforce', 1), ('billing', 'Billing', 2), ('claims', 'Claims', 3)) "
+                     "AS t(file_type, file_type_label, sort_order)",
+    "dim_rule": "SELECT rule_id, rule_name, file_type, severity, dimension, rule_id || ' ' || rule_name AS rule_label "
+                "FROM ref_rule ORDER BY rule_id",
+    "dim_decision": "SELECT * FROM (VALUES ('GO', 'Loaded', 1), ('HOLD', 'Held for resend', 2), ('MISSING', 'Missing', 3), "
+                    "('REJECTED', 'Duplicate rejected', 4)) AS t(decision, decision_label, sort_order)",
+    # Facts
+    "fact_file": "SELECT * EXCLUDE (cedant_name) REPLACE (strftime(received_at, '%Y-%m-%d %H:%M:%S') AS received_at, "
+                 "strftime(due_date, '%Y-%m-%d') AS due_date) FROM mart_file_scorecard ORDER BY file_id",
+    "fact_exception": "SELECT row_number() OVER (ORDER BY file_id, rule_id, row_num) AS exception_id, "
+                      "file_id, cedant_id, period, file_type, rule_id, row_num, record_key, detail FROM exceptions",
+    "fact_client_month": "SELECT * EXCLUDE (cedant_name) FROM mart_client_scorecard ORDER BY cedant_id, period",
+    "fact_portfolio": "SELECT * FROM mart_portfolio ORDER BY cedant_id, period",
+    "fact_rollforward": "SELECT * FROM mart_rollforward ORDER BY cedant_id, period",
+    "fact_recurring": "SELECT cedant_id, rule_id, months_seen, occurrences, periods FROM mart_recurring_issues",
+    # What the gate kept out of production until the client resends: amounts on held files, in the treaty currency.
+    "fact_held_exposure": """
+        SELECT f.cedant_id, f.period, 'inforce' AS file_type, r.currency, count(*) AS records,
+               sum(i.face_amount * i.retro_share) AS ceded_amount, 0.0 AS premium
+        FROM stg_inforce i JOIN file_decision d USING (file_id) JOIN file_register f USING (file_id)
+        JOIN ref_cedant r ON r.cedant_id = f.cedant_id
+        WHERE d.decision = 'HOLD' AND i.status = 'ACTIVE' AND i.retro_share BETWEEN 0 AND 1
+        GROUP BY ALL
+        UNION ALL
+        SELECT f.cedant_id, f.period, 'billing', r.currency, count(*), 0.0, sum(abs(b.premium))
+        FROM stg_billing b JOIN file_decision d USING (file_id) JOIN file_register f USING (file_id)
+        JOIN ref_cedant r ON r.cedant_id = f.cedant_id
+        WHERE d.decision = 'HOLD' GROUP BY ALL
+        ORDER BY 1, 2, 3""",
+}
+
+
 def powerbi_extracts(con, root=OUTPUT) -> None:
+    """The star schema the Power BI report reads (powerbi/RetroIntake.SemanticModel). One CSV per table."""
     out = root / "powerbi"
     out.mkdir(parents=True, exist_ok=True)
-    tables = {"dim_cedant": "SELECT cedant_id, cedant_name, country, treaty_id, currency, file_format FROM ref_cedant",
-              "dim_rule": "SELECT * FROM ref_rule",
-              "fact_file": "SELECT * FROM mart_file_scorecard",
-              "fact_exception": "SELECT * EXCLUDE (rule_name, severity, dimension) FROM exceptions",
-              "fact_client_month": "SELECT * FROM mart_client_scorecard",
-              "fact_rollforward": "SELECT * FROM mart_rollforward",
-              "fact_portfolio": "SELECT * FROM mart_portfolio"}
-    for name, sql in tables.items():
+    for old in out.glob("*.csv"):
+        old.unlink()
+    for name, sql in POWERBI_TABLES.items():
         con.execute(f"COPY ({sql}) TO '{out / (name + '.csv')}' (HEADER, DELIMITER ',')")
+
+
+def powerbi_run_facts(db_path, answer_key, summary: dict, seconds: float, root=OUTPUT, seed=None, profile=None) -> None:
+    """Run-level facts that need the answer key: detection per rule and one row describing the run."""
+    from . import evaluate  # local import: evaluate is optional for library users
+    out = root / "powerbi"
+    sc = evaluate.score(Path(db_path), Path(answer_key))
+    con = duckdb.connect(str(db_path), read_only=True)
+    crit_in_prod = con.execute("""
+        SELECT count(*) FROM (SELECT file_id, row_num FROM prod_inforce UNION ALL SELECT file_id, row_num FROM prod_billing
+                              UNION ALL SELECT file_id, row_num FROM prod_claims) p
+        JOIN (SELECT DISTINCT file_id, row_num FROM exceptions WHERE row_num IS NOT NULL AND rule_id IN
+              (SELECT rule_id FROM ref_rule WHERE severity = 'CRITICAL')) e USING (file_id, row_num)""").fetchone()[0]
+    rules = con.execute("SELECT rule_id FROM ref_rule").df()
+    con.close()
+    det = rules.merge(sc["per_rule"], on="rule_id", how="left").fillna({"planted": 0, "caught": 0})
+    det[["planted", "caught"]] = det[["planted", "caught"]].astype(int)
+    det.to_csv(out / "fact_rule_detection.csv", index=False)
+    pd.DataFrame([{
+        "as_of": AS_OF.isoformat(), "seed": seed, "profile": profile, "checks": summary["checks"],
+        "planted": sc["planted"], "caught": sc["caught"], "missed": len(sc["missed"]),
+        "false_alarms": len(sc["false_alarms"]), "critical_in_production": int(crit_in_prod),
+        "records_received": int(summary["rows_received"]), "records_loaded": int(summary["rows_loaded"]),
+        "records_held_back": int(summary["rows_held_back"]), "files_registered": summary["files_registered"],
+        "run_seconds": round(seconds, 1)}]).to_csv(out / "fact_run.csv", index=False)
 
 
 def dashboard_json(con, workbooks, drafts, root=OUTPUT) -> dict:

@@ -1,0 +1,29 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["dim_client", "dim_period", "dim_file_type", "dim_rule", "dim_decision", "fact_file", "fact_exception", "fact_client_month", "fact_portfolio", "fact_rollforward", "fact_recurring", "fact_held_exposure", "fact_rule_detection", "fact_run", "_Measures", "DataPath"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_client
+ref table dim_period
+ref table dim_file_type
+ref table dim_rule
+ref table dim_decision
+ref table fact_file
+ref table fact_exception
+ref table fact_client_month
+ref table fact_portfolio
+ref table fact_rollforward
+ref table fact_recurring
+ref table fact_held_exposure
+ref table fact_rule_detection
+ref table fact_run
+ref table _Measures

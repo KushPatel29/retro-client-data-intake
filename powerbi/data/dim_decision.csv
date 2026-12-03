@@ -1,0 +1,5 @@
+decision,decision_label,sort_order
+GO,Loaded,1
+HOLD,Held for resend,2
+MISSING,Missing,3
+REJECTED,Duplicate rejected,4

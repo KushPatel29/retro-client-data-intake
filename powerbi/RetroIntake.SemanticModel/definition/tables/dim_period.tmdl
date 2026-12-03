@@ -1,0 +1,48 @@
+/// Reporting months.
+table dim_period
+	lineageTag: c2a3f659-d2ae-c090-00a2-e84067e89aeb
+
+	column period
+		dataType: string
+		lineageTag: b2205885-59f3-cfb6-66fb-50ed716173da
+		summarizeBy: none
+		sourceColumn: period
+		sortByColumn: period_index
+
+	column period_start
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 926887d7-e8e0-b10e-feaa-eab95b172e5c
+		summarizeBy: none
+		sourceColumn: period_start
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column month_label
+		dataType: string
+		lineageTag: 8b22d78a-3ec9-29d7-1199-37e739772905
+		summarizeBy: none
+		sourceColumn: month_label
+		sortByColumn: period_index
+
+	column period_index
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 24c52325-b9b5-3017-3843-1ae59a56f907
+		summarizeBy: none
+		sourceColumn: period_index
+
+	partition dim_period = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\dim_period.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"period", type text}, {"period_start", type date}, {"month_label", type text}, {"period_index", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

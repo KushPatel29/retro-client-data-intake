@@ -165,6 +165,7 @@ def run(db_path: Path | None = None, regenerate: bool = False, quiet: bool = Fal
     tl = pd.DataFrame(timings, columns=["stage", "seconds", "count", "unit"])
     con.execute("CREATE OR REPLACE TABLE run_log AS SELECT * FROM tl")
     con.close()
+    report.powerbi_run_facts(db_path, key, summary, sum(t[1] for t in timings), out, seed=seed, profile=profile)
     log(f"Outputs written to {out}")
     return {"decisions": decisions, "promoted": promoted, "rule_counts": counts, "summary": summary,
             "db_path": db_path, "out": out, "answer_key": key, "inbox": inbox, "timings": timings}

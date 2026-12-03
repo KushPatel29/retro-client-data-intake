@@ -1,0 +1,965 @@
+/// Every measure the report uses, grouped by display folder.
+table _Measures
+	lineageTag: 0a0bc4b4-afe4-fb35-1a4a-a452983caddd
+
+	measure 'Files Expected' = CALCULATE(COUNTROWS(fact_file), fact_file[decision] <> "REJECTED")
+		formatString: #,0
+		lineageTag: 95e158d4-e2e4-31e0-1218-f309346c03d8
+		displayFolder: Files
+
+	measure 'Files Received' = CALCULATE(COUNTROWS(fact_file), NOT fact_file[decision] IN {"REJECTED", "MISSING"})
+		formatString: #,0
+		lineageTag: ea8d6dac-b923-96f2-b025-42dd2b1e48c6
+		displayFolder: Files
+
+	measure 'Files Loaded' = CALCULATE(COUNTROWS(fact_file), fact_file[decision] = "GO")
+		formatString: #,0
+		lineageTag: 6197df3b-a919-e9ba-f6ec-b53e2fee723c
+		displayFolder: Files
+
+	measure 'Files Held' = CALCULATE(COUNTROWS(fact_file), fact_file[decision] = "HOLD")
+		formatString: #,0
+		lineageTag: bb3607f7-a03f-36d2-4586-29e5dadee8cb
+		displayFolder: Files
+
+	measure 'Files Missing' = CALCULATE(COUNTROWS(fact_file), fact_file[decision] = "MISSING")
+		formatString: #,0
+		lineageTag: b7f11b09-f72f-b6ea-0789-3bee601bd84a
+		displayFolder: Files
+
+	measure 'Duplicates Rejected' = CALCULATE(COUNTROWS(fact_file), fact_file[decision] = "REJECTED")
+		formatString: #,0
+		lineageTag: d105513e-ff68-469a-94cf-5e6c55fbe6ca
+		displayFolder: Files
+
+	measure 'Files Late' = CALCULATE(COUNTROWS(fact_file), fact_file[days_late] > 0, NOT fact_file[decision] IN {"REJECTED", "MISSING"})
+		formatString: #,0
+		lineageTag: 3f770675-c570-970c-2148-4309612f0f4c
+		displayFolder: Files
+
+	measure 'On Time %' = DIVIDE([Files Received] - [Files Late], [Files Received])
+		formatString: 0%
+		lineageTag: a19f8d75-6e2c-b129-2706-a0b4ead64a00
+		displayFolder: Files
+
+	measure 'Loaded First Time %' = DIVIDE([Files Loaded], [Files Expected])
+		formatString: 0%
+		lineageTag: cf6b13f6-6828-015d-7146-e9877e0fb1b9
+		displayFolder: Files
+
+	measure 'Outcome Reason' =
+			VAR d = SELECTEDVALUE(fact_file[decision])
+			RETURN IF(NOT ISBLANK(d) && d <> "GO", SELECTEDVALUE(fact_file[decision_reason]))
+		lineageTag: 4e944835-e213-e482-3ce3-0959ddd964b6
+		displayFolder: Files
+
+	measure 'File Status' =
+			VAR d = SELECTEDVALUE(fact_file[decision])
+			VAR c = SUM(fact_file[critical_rows])
+			RETURN SWITCH(d,
+			    "GO", IF(c > 0, FORMAT(c, "#,0") & " held back", "Loaded"),
+			    "HOLD", "Held",
+			    "MISSING", "Missing",
+			    "REJECTED", "Duplicate",
+			    BLANK())
+		lineageTag: f7d6b685-035a-39d2-a462-b650eba9dbcc
+		displayFolder: Files
+
+	measure 'Records Received' = SUM(fact_file[row_count])
+		formatString: #,0
+		lineageTag: 273f3e4b-287a-601c-74d5-00fcbe2e29f0
+		displayFolder: Records
+
+	measure 'Records Loaded' = CALCULATE(SUM(fact_file[row_count]) - SUM(fact_file[critical_rows]), fact_file[decision] = "GO")
+		formatString: #,0
+		lineageTag: c4e1e7f8-cf10-3a7a-3b15-cc3b346f32e4
+		displayFolder: Records
+
+	measure 'Records Held Back' = SUM(fact_file[critical_rows])
+		formatString: #,0
+		lineageTag: 4932e514-03a6-f6c8-8067-bb8f83e870a3
+		displayFolder: Records
+
+	measure 'Records Held Back From Loaded Files' = CALCULATE(SUM(fact_file[critical_rows]), fact_file[decision] = "GO")
+		formatString: #,0
+		lineageTag: 3d753305-a10c-d792-8bcc-4b2fc86a4b62
+		displayFolder: Records
+
+	measure 'Records In Held Files' = CALCULATE(SUM(fact_file[row_count]), fact_file[decision] = "HOLD")
+		formatString: #,0
+		lineageTag: 5960303d-0eac-07b1-2115-0bdb6fc24678
+		displayFolder: Records
+
+	measure 'Record Pass Rate' = DIVIDE([Records Received] - [Records Held Back], [Records Received])
+		formatString: 0.0%
+		lineageTag: 67d5f359-1ac0-7064-8d90-8d9fba6cbe9c
+		displayFolder: Records
+
+	measure 'Records With Warnings' = SUM(fact_file[warning_rows])
+		formatString: #,0
+		lineageTag: 553f8d26-3ec6-f065-ac20-5994f7b8e4d9
+		displayFolder: Records
+
+	measure Exceptions = COUNTROWS(fact_exception)
+		formatString: #,0
+		lineageTag: 489ea4a2-8f1f-2c89-3b72-cb092a923774
+		displayFolder: Exceptions
+
+	measure 'Critical Exceptions' = CALCULATE([Exceptions], dim_rule[severity] = "CRITICAL")
+		formatString: #,0
+		lineageTag: 4119b276-6b79-1cac-dc74-4ac258b836ba
+		displayFolder: Exceptions
+
+	measure 'Warning Exceptions' = CALCULATE([Exceptions], dim_rule[severity] = "WARNING")
+		formatString: #,0
+		lineageTag: 5c0e9883-d49c-60e4-811e-4120e282bfa4
+		displayFolder: Exceptions
+
+	measure 'Clients Affected' = DISTINCTCOUNT(fact_exception[cedant_id])
+		formatString: #,0
+		lineageTag: 7cec4d34-4e60-ba0e-9ef3-2cb99529bd40
+		displayFolder: Exceptions
+
+	measure 'Recurring Issues' = COUNTROWS(fact_recurring)
+		formatString: #,0
+		lineageTag: 656c947a-3f6d-08fb-1db6-aa86ef62f1ec
+		displayFolder: Exceptions
+
+	measure 'Share Of Exceptions' = DIVIDE([Exceptions], CALCULATE([Exceptions], ALLSELECTED(dim_rule), ALLSELECTED(dim_client)))
+		formatString: 0.0%
+		lineageTag: 3ac9d2e7-4636-3d7f-515c-3deefd3612a6
+		displayFolder: Exceptions
+
+	measure 'Exception Detail' = SELECTEDVALUE(fact_exception[detail])
+		lineageTag: 2a5df172-c03e-71d3-b4f5-f3c0167c691c
+		displayFolder: Exceptions
+
+	measure 'Quality Score' = AVERAGE(fact_client_month[quality_score])
+		formatString: 0.0
+		lineageTag: c91808aa-747f-d6f8-0953-c8a8654ff233
+		displayFolder: Quality
+
+	measure 'Quality Score Latest' =
+			VAR vLatest = CALCULATE(MAX(dim_period[period_index]), ALLSELECTED(dim_period))
+			RETURN CALCULATE([Quality Score], REMOVEFILTERS(dim_period), dim_period[period_index] = vLatest)
+		formatString: 0.0
+		lineageTag: 9d0500f8-4a42-157b-1f55-b04be24baee6
+		displayFolder: Quality
+
+	measure 'Quality Score Prior' =
+			VAR vLatest = CALCULATE(MAX(dim_period[period_index]), ALLSELECTED(dim_period))
+			RETURN CALCULATE([Quality Score], REMOVEFILTERS(dim_period), dim_period[period_index] = vLatest - 1)
+		formatString: 0.0
+		lineageTag: f4373b9b-8c52-faf6-e549-cd37e82510be
+		displayFolder: Quality
+
+	measure 'Quality Score Change' = IF(NOT ISBLANK([Quality Score Prior]), [Quality Score Latest] - [Quality Score Prior])
+		formatString: +0.0;-0.0;0.0
+		lineageTag: 8f4ef075-a64b-da9f-88fd-feb43adbd558
+		displayFolder: Quality
+
+	measure 'Latest Month Label' =
+			VAR vLatest = CALCULATE(MAX(dim_period[period_index]), ALLSELECTED(dim_period))
+			RETURN CALCULATE(MAX(dim_period[month_label]), REMOVEFILTERS(dim_period), dim_period[period_index] = vLatest)
+		lineageTag: 2ab7fa20-a044-13bd-f091-fd5f0779f269
+		displayFolder: Quality
+
+	measure 'Ceded Held' = SUM(fact_held_exposure[ceded_amount])
+		formatString: #,0
+		lineageTag: 35938a26-8dd3-88fd-f1ac-63c2ec6e86c2
+		displayFolder: Exposure
+
+	measure 'Premium Held' = SUM(fact_held_exposure[premium])
+		formatString: #,0
+		lineageTag: bc19327a-6012-1525-f670-0e0078ca53d0
+		displayFolder: Exposure
+
+	measure 'Held Exposure Summary' =
+			VAR t = ADDCOLUMNS(VALUES(dim_client[currency]), "@c", CALCULATE(SUM(fact_held_exposure[ceded_amount])))
+			RETURN CONCATENATEX(FILTER(t, [@c] > 0), dim_client[currency] & " " & IF([@c] >= 1000000000, FORMAT([@c] / 1000000000, "0.00") & "bn", FORMAT([@c] / 1000000, "#,0") & "m"), " + ", [@c], DESC)
+		lineageTag: da16c78f-1dcc-89ca-9a9f-38003d8b1561
+		displayFolder: Exposure
+
+	measure 'Policies Loaded' = SUM(fact_portfolio[policies_loaded])
+		formatString: #,0
+		lineageTag: 699f961b-9265-2bd5-d940-dc2f1bb90ef5
+		displayFolder: Portfolio
+
+	measure 'Policies Loaded Latest' =
+			VAR vLatest = CALCULATE(MAX(dim_period[period_index]), ALLSELECTED(dim_period))
+			RETURN CALCULATE([Policies Loaded], REMOVEFILTERS(dim_period), dim_period[period_index] = vLatest)
+		formatString: #,0
+		lineageTag: fd1be70d-766f-e651-5091-ac471c1c74dd
+		displayFolder: Portfolio
+
+	measure 'Ceded Loaded' = SUM(fact_portfolio[ceded_amount])
+		formatString: #,0
+		lineageTag: 7ad3bfbb-e4b8-35a3-cd47-22291cfca2e3
+		displayFolder: Portfolio
+
+	measure 'Premium Loaded' = SUM(fact_portfolio[premium_loaded])
+		formatString: #,0
+		lineageTag: be3d28bd-79f6-48f8-8492-a9a73cf43ef9
+		displayFolder: Portfolio
+
+	measure 'Claims Loaded' = SUM(fact_portfolio[claims_loaded])
+		formatString: #,0
+		lineageTag: 7ad77d4e-a323-8512-ab97-635aa9ec19a5
+		displayFolder: Portfolio
+
+	measure 'Opening Active' = SUM(fact_rollforward[opening_active])
+		formatString: #,0
+		lineageTag: ad424f83-ed46-647a-24b3-c90fe17f6db5
+		displayFolder: Roll-forward
+
+	measure Lapsed = SUM(fact_rollforward[lapsed])
+		formatString: #,0
+		lineageTag: f6b48032-21a6-0bcc-dd7a-4f4fa7fe21db
+		displayFolder: Roll-forward
+
+	measure 'Claim Terminations' = SUM(fact_rollforward[claims_terminations])
+		formatString: #,0
+		lineageTag: 94214eee-f7fb-8fd7-b0e6-c56e0c5f7e17
+		displayFolder: Roll-forward
+
+	measure 'New Business' = SUM(fact_rollforward[new_business])
+		formatString: #,0
+		lineageTag: 759c5d9a-46a7-faf9-9d4b-82aaf321ee9f
+		displayFolder: Roll-forward
+
+	measure 'Late Reported' = SUM(fact_rollforward[late_reported])
+		formatString: #,0
+		lineageTag: d24b14fc-88f2-d39c-a0f5-7f482306203b
+		displayFolder: Roll-forward
+
+	measure Disappeared = SUM(fact_rollforward[disappeared])
+		formatString: #,0
+		lineageTag: bb930e7f-80b7-0948-b85f-ec30d98eea0f
+		displayFolder: Roll-forward
+
+	measure 'Closing Active' = SUM(fact_rollforward[closing_active])
+		formatString: #,0
+		lineageTag: 12e139d9-42dd-0815-bd28-fb88d5374038
+		displayFolder: Roll-forward
+
+	measure 'Unexplained Movement' =
+			[Opening Active] - [Lapsed] - [Claim Terminations] + [New Business] + [Late Reported] - [Disappeared] - [Closing Active]
+		formatString: #,0
+		lineageTag: d066c2ca-b634-030a-ea6c-8263b9c30b9c
+		displayFolder: Roll-forward
+
+	measure Checks = SUM(fact_run[checks])
+		formatString: #,0
+		lineageTag: 72a06845-a033-03c7-b900-317617c61b7c
+		displayFolder: Controls
+
+	measure 'Problems Planted' = SUM(fact_rule_detection[planted])
+		formatString: #,0
+		lineageTag: 76458b6e-02ca-cc43-2fe8-2ffb135c47ce
+		displayFolder: Controls
+
+	measure 'Problems Caught' = SUM(fact_rule_detection[caught])
+		formatString: #,0
+		lineageTag: 3a3316c3-16ab-e7ff-a21c-05965847fe63
+		displayFolder: Controls
+
+	measure 'Detection Rate' = DIVIDE([Problems Caught], [Problems Planted])
+		formatString: 0.0%
+		lineageTag: cbd36e13-d04c-3a24-1f70-3fd3df52e952
+		displayFolder: Controls
+
+	measure 'False Alarms' = SUM(fact_run[false_alarms])
+		formatString: #,0
+		lineageTag: acb11991-8ea1-df9d-824e-34657bf3d126
+		displayFolder: Controls
+
+	measure 'Critical In Production' = SUM(fact_run[critical_in_production])
+		formatString: #,0
+		lineageTag: c7ef7df5-3eca-e20e-26b3-acd2686b0fe5
+		displayFolder: Controls
+
+	measure 'Selection Label' =
+			VAR c = IF(ISFILTERED(dim_client[client]), CONCATENATEX(VALUES(dim_client[client]), dim_client[client], ", "), "All four clients")
+			VAR p1 = CALCULATE(MIN(dim_period[period_start]))
+			VAR p2 = CALCULATE(MAX(dim_period[period_start]))
+			RETURN c & "   ·   " & FORMAT(p1, "mmm yyyy") & IF(p1 <> p2, " to " & FORMAT(p2, "mmm yyyy")) & "   ·   synthetic data, fictional clients"
+		lineageTag: 97c68379-9ab8-e6c8-7cfd-04a82d266b84
+		displayFolder: Report UI
+
+	measure 'Files Caption' =
+			[Files Held] + 0 & " held · " & [Files Missing] + 0 & " missing · " & [Duplicates Rejected] + 0 & " duplicate"
+		lineageTag: 2d3420a3-6694-ab39-da76-eb73929c9019
+		displayFolder: Report UI
+
+	measure 'Records Caption' =
+			"in " & FORMAT([Files Received], "#,0") & " files from " & FORMAT(DISTINCTCOUNT(fact_file[cedant_id]), "0") & " clients"
+		lineageTag: e03e6b42-491c-1316-6b35-8f4935d6394d
+		displayFolder: Report UI
+
+	measure 'Held Back Caption' =
+			FORMAT([Records Held Back From Loaded Files] + 0, "#,0") & " from files that loaded, " & FORMAT([Records Held Back] - [Records Held Back From Loaded Files], "#,0") & " in held files"
+		lineageTag: 752c0b53-beb7-47e0-2079-9b5229d83450
+		displayFolder: Report UI
+
+	measure 'Production Caption' = FORMAT([Problems Caught], "#,0") & " of " & FORMAT([Problems Planted], "#,0") & " planted problems caught"
+		lineageTag: cc428175-d458-f733-15fd-bceef9242728
+		displayFolder: Report UI
+
+	measure 'Quality Caption' =
+			IF(ISBLANK([Quality Score Change]), [Latest Month Label], [Latest Month Label] & ", " & FORMAT([Quality Score Change], "+0.0;-0.0;0.0") & " vs month before")
+		lineageTag: 34a572dc-8abd-f405-2687-3823107fc4f9
+		displayFolder: Report UI
+
+	measure 'On Time Caption' = FORMAT([Files Late] + 0, "0") & " late of " & FORMAT([Files Received], "0") & " received"
+		lineageTag: 27484738-7eda-505d-16e5-c1a8b09a1feb
+		displayFolder: Report UI
+
+	measure 'Expected Caption' = FORMAT([Files Loaded], "0") & " loaded first time"
+		lineageTag: 300096d3-d269-0454-6a78-c6cf69a559b4
+		displayFolder: Report UI
+
+	measure 'Late Caption' = "after the due date (10th of next month)"
+		lineageTag: 626af5ac-44ea-09ad-a618-668b67feb3cd
+		displayFolder: Report UI
+
+	measure 'Missing Caption' = "expected but never arrived"
+		lineageTag: a160987c-b89c-44e2-29e1-a5efd1a783ea
+		displayFolder: Report UI
+
+	measure 'Duplicate Caption' = "same SHA-256 as a file already loaded"
+		lineageTag: 4e2fa291-4420-f9be-ec21-f7631912ab59
+		displayFolder: Report UI
+
+	measure 'Exceptions Caption' =
+			FORMAT([Clients Affected], "0") & " clients, " & FORMAT(DISTINCTCOUNT(fact_exception[rule_id]), "0") & " checks"
+		lineageTag: f7d7ddbf-a344-40d4-c224-e227f643422e
+		displayFolder: Report UI
+
+	measure 'Critical Caption' = "hold the record back from production"
+		lineageTag: 01ff96b6-ad99-2b95-d4a2-518068091683
+		displayFolder: Report UI
+
+	measure 'Warning Caption' = "load, and are listed for the client to confirm"
+		lineageTag: 07dbcb66-0c87-f6ae-601c-b225b7d610cf
+		displayFolder: Report UI
+
+	measure 'Recurring Caption' = "same check, same client, 2+ months"
+		lineageTag: 0acd86df-b69f-363f-182d-f6e33d785041
+		displayFolder: Report UI
+
+	measure 'Pass Rate Caption' = FORMAT([Records Held Back], "#,0") & " of " & FORMAT([Records Received], "#,0") & " held back"
+		lineageTag: 5257de03-2b8d-c597-a358-99547a12ecce
+		displayFolder: Report UI
+
+	measure 'Policies Caption' = "active policies loaded, " & [Latest Month Label]
+		lineageTag: 39957e1d-94eb-dc58-5f4d-d9d06b60658e
+		displayFolder: Report UI
+
+	measure 'New Business Caption' = "new policies across the selection"
+		lineageTag: bc8fe94e-d141-7bbc-a347-a822d252c1ce
+		displayFolder: Report UI
+
+	measure 'Lapsed Caption' = FORMAT([Claim Terminations], "#,0") & " more ended by a claim"
+		lineageTag: e951b41e-a3e2-ed1b-02d1-7769cfb09331
+		displayFolder: Report UI
+
+	measure 'Exposure Caption' = "ceded face amount waiting for a resend"
+		lineageTag: 964d715e-e1a1-abb4-86a3-0bad35a17328
+		displayFolder: Report UI
+
+	measure 'Roll-forward Caption' = "opening − exits + entries − closing"
+		lineageTag: 926c5b24-158d-4bda-d0f9-1df0813c33ec
+		displayFolder: Report UI
+
+	measure 'Checks Caption' = "23 record rules + 8 file checks"
+		lineageTag: 5bb74fd9-1c3c-735c-14bb-516bb5b72008
+		displayFolder: Report UI
+
+	measure 'Planted Caption' = "problems planted on purpose in the test files"
+		lineageTag: e7d330f6-882b-4d63-119e-261fa9d3e30c
+		displayFolder: Report UI
+
+	measure 'Caught Caption' = FORMAT([Detection Rate], "0.0%") & " detection"
+		lineageTag: 9fd623c6-de86-db95-9841-f39cb47689ac
+		displayFolder: Report UI
+
+	measure 'False Alarm Caption' = "clean records flagged by mistake"
+		lineageTag: 06ca0eba-369f-b2de-b2a3-98ddcdb6fdbf
+		displayFolder: Report UI
+
+	measure 'Decision Colour' =
+			SWITCH(SELECTEDVALUE(dim_decision[decision]), "GO", "#1B2540", "HOLD", "#E0115F", "MISSING", "#F3B6CB", "REJECTED", "#8A94AD", "#8A94AD")
+		lineageTag: 576c59f9-d617-6664-2171-f3fd180434ec
+		displayFolder: Report UI
+
+	measure 'Severity Colour' = IF(SELECTEDVALUE(dim_rule[severity]) = "CRITICAL", "#E0115F", "#3D4A7A")
+		lineageTag: f96d8f34-37f2-054b-ae79-0c8d371011c1
+		displayFolder: Report UI
+
+	measure 'File Status Colour' =
+			VAR d = SELECTEDVALUE(fact_file[decision])
+			RETURN SWITCH(TRUE(),
+			    d = "HOLD", "#E0115F",
+			    d = "MISSING", "#F3B6CB",
+			    d = "REJECTED", "#8A94AD",
+			    d = "GO" && SUM(fact_file[critical_rows]) > 0, "#DCE3F2",
+			    d = "GO", "#1B2540",
+			    BLANK())
+		lineageTag: 15f9a5f0-16ca-bdbb-2592-468e66a40d67
+		displayFolder: Report UI
+
+	measure 'File Status Font' =
+			VAR d = SELECTEDVALUE(fact_file[decision])
+			RETURN IF(d = "GO" && SUM(fact_file[critical_rows]) > 0 || d = "MISSING", "#1B2540", "#FFFFFF")
+		lineageTag: 6cd8274a-ff70-607d-3261-5aa06cc81a4d
+		displayFolder: Report UI
+
+	measure 'Quality Colour' =
+			VAR q = [Quality Score]
+			RETURN SWITCH(TRUE(), ISBLANK(q), BLANK(), q >= 95, "#1B2540", q >= 85, "#3D4A7A", q >= 75, "#F3B6CB", "#E0115F")
+		lineageTag: c6eb5348-fdf7-011f-b575-26cf954bc77c
+		displayFolder: Report UI
+
+	measure 'Exception Heat' =
+			VAR n = [Exceptions]
+			RETURN SWITCH(TRUE(), ISBLANK(n), BLANK(), n >= 20, "#1B2540", n >= 5, "#3D4A7A", n >= 2, "#8A94AD", "#DCE3F2")
+		lineageTag: bd4e459f-ab36-aecf-e8c1-1b3037c04bf2
+		displayFolder: Report UI
+
+	measure 'Exception Heat Font' = IF([Exceptions] >= 2, "#FFFFFF", "#1B2540")
+		lineageTag: e0e64a42-8c47-5aa8-8b15-d01290c3950f
+		displayFolder: Report UI
+
+	measure 'Movement Colour' = IF([Unexplained Movement] = 0, "#1B2540", "#E0115F")
+		lineageTag: 965df55b-aa22-36d9-7104-788e54a8ffb4
+		displayFolder: Report UI
+
+	measure 'Production Colour' = IF([Critical In Production] = 0, "#1B2540", "#E0115F")
+		lineageTag: a97f8982-4025-73b2-115e-643bdbc058e5
+		displayFolder: Report UI
+
+	measure 'Overview Insight' =
+			VAR vTop = TOPN(1, ADDCOLUMNS(SUMMARIZE(fact_exception, dim_client[client], dim_rule[rule_name]), "@n", [Exceptions]),
+			             [@n], DESC)
+			VAR vWho = MAXX(vTop, dim_client[client])
+			VAR vWhat = MAXX(vTop, dim_rule[rule_name])
+			VAR vShare = DIVIDE(MAXX(vTop, [@n]), [Exceptions])
+			RETURN
+			    FORMAT([Files Loaded], "0") & " of " & FORMAT([Files Expected], "0") & " expected files loaded and "
+			        & FORMAT([Records Loaded], "#,0") & " records reached production. "
+			        & FORMAT([Records Held Back], "#,0") & " records failed a critical check and wait for a correction; "
+			        & FORMAT([Critical In Production] + 0, "0") & " reached production. "
+			        & IF(NOT ISBLANK(vWho), "One pattern dominates: " & LOWER(vWhat) & " at " & vWho & ", "
+			             & FORMAT(vShare, "0%") & " of all exceptions. That is one conversation with one client. ", "")
+			        & IF([Recurring Issues] > 0, FORMAT([Recurring Issues], "0")
+			             & " issues repeat month after month and need a decision, not another manual fix.", "")
+		lineageTag: 57dcf229-3b66-8b43-c0c4-8cade04e742d
+		displayFolder: Report UI
+
+	measure 'Root Cause Insight' =
+			VAR vTopDim = TOPN(1, ADDCOLUMNS(VALUES(dim_rule[dimension]), "@n", [Exceptions]), [@n], DESC)
+			VAR vTopClient = TOPN(1, ADDCOLUMNS(VALUES(dim_client[client]), "@n", [Exceptions]), [@n], DESC)
+			RETURN
+			    FORMAT([Exceptions], "#,0") & " exceptions from " & FORMAT(DISTINCTCOUNT(fact_exception[rule_id]), "0")
+			        & " checks. " & MAXX(vTopDim, dim_rule[dimension]) & " is the largest group ("
+			        & FORMAT(MAXX(vTopDim, [@n]), "#,0") & "). "
+			        & MAXX(vTopClient, dim_client[client]) & " raises the most (" & FORMAT(MAXX(vTopClient, [@n]), "#,0") & "). "
+			        & "Select a bar or a cell to filter the page; right-click a check and choose Drill through to see every record.
+		lineageTag: 3e4ff63b-6add-14b0-8270-198ba7d9fc31
+		displayFolder: Report UI
+
+	measure 'KPI Records Received' =
+			VAR vShown = IF(ISBLANK([Records Received]), "0", FORMAT([Records Received], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Records Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Records received</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: e5eaef2f-7c93-af12-f176-a1d9ff2e0eda
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Files Loaded' =
+			VAR vShown = FORMAT([Files Loaded], "0") & " of " & FORMAT([Files Expected], "0")
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Files Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Files loaded</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Loaded First Time %], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 301a0a02-5cdd-b0b0-3249-1ae414e22009
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Records Held Back' =
+			VAR vShown = IF(ISBLANK([Records Held Back]), "0", FORMAT([Records Held Back], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Held Back Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Records held back for correction</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 0b7930e3-6a8d-7b3f-1de0-cab2f8b42faf
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Critical In Production' =
+			VAR vShown = IF(ISBLANK([Critical In Production]), "0", FORMAT([Critical In Production], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Production Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = COALESCE([Production Colour], "#1B2540")
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Critical records in production</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: cfbf950f-8282-1489-1666-e1d0e6e5a223
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Quality Score' =
+			VAR vShown = FORMAT([Quality Score Latest], "0.0")
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Quality Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = COALESCE([Quality Colour], "#1B2540")
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Quality score, latest month</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE(DIVIDE([Quality Score Latest], 100), 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: da227beb-e803-f374-f3b0-ebef1e0396b9
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Files Expected' =
+			VAR vShown = IF(ISBLANK([Files Expected]), "0", FORMAT([Files Expected], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Expected Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Files expected</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 9934240b-a6a7-3e0b-e215-aeeaaf3380ee
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI On Time' =
+			VAR vShown = FORMAT([On Time %], "0%")
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([On Time Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Received on time</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([On Time %], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 2befa40c-75eb-04a0-0b91-3966561edbfb
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Files Late' =
+			VAR vShown = IF(ISBLANK([Files Late]), "0", FORMAT([Files Late], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Late Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Files late</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 0e4a9a9d-0806-f648-3542-2f5e2a4cde8e
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Files Missing' =
+			VAR vShown = IF(ISBLANK([Files Missing]), "0", FORMAT([Files Missing], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Missing Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Files missing</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 6128031d-a4e7-5150-69de-066e830d5bd2
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Duplicates' =
+			VAR vShown = IF(ISBLANK([Duplicates Rejected]), "0", FORMAT([Duplicates Rejected], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Duplicate Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Duplicates rejected</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: ff820b5d-dca7-ea68-3234-99e03cbb4ede
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Exceptions' =
+			VAR vShown = IF(ISBLANK([Exceptions]), "0", FORMAT([Exceptions], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Exceptions Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Exceptions</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 7cccd1b8-efe2-84a2-7159-de15dbd9155d
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Critical' =
+			VAR vShown = IF(ISBLANK([Critical Exceptions]), "0", FORMAT([Critical Exceptions], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Critical Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Critical</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 4f4a8613-a154-f523-b91e-975d16e43ca7
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Warnings' =
+			VAR vShown = IF(ISBLANK([Warning Exceptions]), "0", FORMAT([Warning Exceptions], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Warning Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Warnings</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 21ba3af1-bdc5-7218-5139-21333f369cf1
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Recurring' =
+			VAR vShown = IF(ISBLANK([Recurring Issues]), "0", FORMAT([Recurring Issues], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Recurring Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Recurring issues</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: a0811c1d-e684-3897-0259-5bba1a55852a
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Pass Rate' =
+			VAR vShown = FORMAT([Record Pass Rate], "0.0%")
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Pass Rate Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Records passing critical checks</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Record Pass Rate], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: b52218fe-38f4-5b7a-c098-536aef68f1b0
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Policies' =
+			VAR vShown = IF(ISBLANK([Policies Loaded Latest]), "0", FORMAT([Policies Loaded Latest], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Policies Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Policies loaded</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 4e2c4a1f-d5c5-71d5-7160-8c91533c5bbd
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI New Business' =
+			VAR vShown = IF(ISBLANK([New Business]), "0", FORMAT([New Business], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([New Business Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>New business</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 7ba6a132-eb2e-bfa5-075c-7726d2d377d3
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Lapsed' =
+			VAR vShown = IF(ISBLANK([Lapsed]), "0", FORMAT([Lapsed], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Lapsed Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Lapsed</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: e77259db-e0b6-4e92-d0da-4ca959e12989
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Held Exposure' =
+			VAR vShown = COALESCE([Held Exposure Summary], "none")
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Exposure Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Kept out until resent</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 959b54c7-2bdd-3412-e657-a6008b0467eb
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Unexplained' =
+			VAR vShown = IF(ISBLANK([Unexplained Movement]), "0", FORMAT([Unexplained Movement], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Roll-forward Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = COALESCE([Movement Colour], "#1B2540")
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Unexplained movement</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 42a34a40-74c0-f793-fc31-4da7e5bcebd2
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Checks' =
+			VAR vShown = IF(ISBLANK([Checks]), "0", FORMAT([Checks], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Checks Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Checks</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: dc2e6b8e-a072-5ea3-2a73-727a40470d5e
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Planted' =
+			VAR vShown = IF(ISBLANK([Problems Planted]), "0", FORMAT([Problems Planted], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Planted Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Problems planted</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 7334f213-0ebb-15b1-f3af-2ded2a475076
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI Caught' =
+			VAR vShown = IF(ISBLANK([Problems Caught]), "0", FORMAT([Problems Caught], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Caught Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Problems caught</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Detection Rate], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: 14eabb40-cf45-f197-eef8-4bc48ffb751a
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	measure 'KPI False Alarms' =
+			VAR vShown = IF(ISBLANK([False Alarms]), "0", FORMAT([False Alarms], "#,0"))
+			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([False Alarm Caption], ""), "&", "&amp;"), "<", "&lt;")
+			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vAccent = "#1B2540"
+			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
+			VAR vSvg =
+			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
+			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
+			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>False alarms</text>"
+			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
+			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "</svg>"
+			RETURN
+			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
+		lineageTag: c7c4d2ca-758c-6be0-e68e-d1636fbadd73
+		dataCategory: ImageUrl
+		displayFolder: Report UI
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Measures = text], {})
+				in
+				    Source
+
+	column Measures
+		dataType: string
+		isHidden
+		lineageTag: 3a96f846-08c1-311e-fbc2-b01e07a91075
+		summarizeBy: none
+		sourceColumn: Measures
+

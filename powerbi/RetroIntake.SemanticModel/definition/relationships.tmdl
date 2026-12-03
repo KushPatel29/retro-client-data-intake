@@ -1,0 +1,79 @@
+relationship b9479596-c28a-f052-39ea-3e9c29b0ef9f
+	fromColumn: fact_file.cedant_id
+	toColumn: dim_client.cedant_id
+
+relationship d9fe90b6-5a36-33b4-61d8-d9c59a1fef13
+	fromColumn: fact_file.period
+	toColumn: dim_period.period
+
+relationship e7170fa2-8049-920a-f435-200ad74caa95
+	fromColumn: fact_file.file_type
+	toColumn: dim_file_type.file_type
+
+relationship 48f97a50-15d7-42f2-ec54-2b4bbad85857
+	fromColumn: fact_file.decision
+	toColumn: dim_decision.decision
+
+relationship 940d86e6-28aa-efe4-0f61-9e549fbb38f5
+	fromColumn: fact_exception.cedant_id
+	toColumn: dim_client.cedant_id
+
+relationship 8c73ef8e-6505-11cb-5955-a5ba963dea1c
+	fromColumn: fact_exception.period
+	toColumn: dim_period.period
+
+relationship c567e694-90e9-07bc-0a62-c09934c9a21f
+	fromColumn: fact_exception.file_type
+	toColumn: dim_file_type.file_type
+
+relationship a675a669-8e07-545d-7857-24b4abe7fe4d
+	fromColumn: fact_exception.rule_id
+	toColumn: dim_rule.rule_id
+
+relationship 3aef484e-5d13-c27c-1fec-f7009611ec72
+	fromColumn: fact_client_month.cedant_id
+	toColumn: dim_client.cedant_id
+
+relationship 7356157d-27fd-b0e0-aa11-ec2be974e3a3
+	fromColumn: fact_client_month.period
+	toColumn: dim_period.period
+
+relationship e2696b7d-791f-7667-5310-6547d9992845
+	fromColumn: fact_portfolio.cedant_id
+	toColumn: dim_client.cedant_id
+
+relationship 84a3e632-9c4e-792c-8c25-f8ea46bf46e5
+	fromColumn: fact_portfolio.period
+	toColumn: dim_period.period
+
+relationship 22a86646-5d73-51f0-b18c-2472da16f3b5
+	fromColumn: fact_rollforward.cedant_id
+	toColumn: dim_client.cedant_id
+
+relationship b755eb38-ddd0-5d48-dca8-70b6043d3f8e
+	fromColumn: fact_rollforward.period
+	toColumn: dim_period.period
+
+relationship 242dd750-bcf2-cf36-da7e-cc3dde6fdaf0
+	fromColumn: fact_recurring.cedant_id
+	toColumn: dim_client.cedant_id
+
+relationship 6a799fde-bff7-44a0-9b53-a9c0f55dbc5e
+	fromColumn: fact_recurring.rule_id
+	toColumn: dim_rule.rule_id
+
+relationship 881a21d2-57b8-254f-b81e-259547619fcc
+	fromColumn: fact_held_exposure.cedant_id
+	toColumn: dim_client.cedant_id
+
+relationship 164d1d4d-96bf-acd6-0c0f-506d7c23167b
+	fromColumn: fact_held_exposure.period
+	toColumn: dim_period.period
+
+relationship 8a44cb2d-e0a3-d98f-f51d-c127fa5d223d
+	fromColumn: fact_held_exposure.file_type
+	toColumn: dim_file_type.file_type
+
+relationship cdace405-2d92-52ab-8d75-0ad4a9014eec
+	fromColumn: fact_rule_detection.rule_id
+	toColumn: dim_rule.rule_id

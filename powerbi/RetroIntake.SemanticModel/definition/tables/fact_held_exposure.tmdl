@@ -1,0 +1,64 @@
+/// Amounts on files held for resend, in the treaty currency.
+table fact_held_exposure
+	lineageTag: 6f640c6f-9eef-c57f-1a6c-a2cb0cb7f890
+
+	column cedant_id
+		dataType: string
+		isHidden
+		lineageTag: 5bf677c4-07a6-0690-40df-45367aeb204c
+		summarizeBy: none
+		sourceColumn: cedant_id
+
+	column period
+		dataType: string
+		isHidden
+		lineageTag: 113bb31c-519d-f39e-479a-16c78fd76c78
+		summarizeBy: none
+		sourceColumn: period
+
+	column file_type
+		dataType: string
+		isHidden
+		lineageTag: 9ed323a2-75cc-c234-ef52-4c7a8c0b1d43
+		summarizeBy: none
+		sourceColumn: file_type
+
+	column currency
+		dataType: string
+		lineageTag: f4b244ac-07be-4cb2-fa26-0295b169edce
+		summarizeBy: none
+		sourceColumn: currency
+
+	column records
+		dataType: int64
+		formatString: #,0
+		lineageTag: e27d4263-e7fe-a489-81f8-5a3fa94e441d
+		summarizeBy: none
+		sourceColumn: records
+
+	column ceded_amount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 51aff101-ec93-ff03-f44f-ac00926fef05
+		summarizeBy: none
+		sourceColumn: ceded_amount
+
+	column premium
+		dataType: double
+		formatString: #,0.00
+		lineageTag: c57b2623-4d2b-bbfa-a0b1-77863720cc1d
+		summarizeBy: none
+		sourceColumn: premium
+
+	partition fact_held_exposure = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_held_exposure.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"cedant_id", type text}, {"period", type text}, {"file_type", type text}, {"currency", type text}, {"records", Int64.Type}, {"ceded_amount", type number}, {"premium", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

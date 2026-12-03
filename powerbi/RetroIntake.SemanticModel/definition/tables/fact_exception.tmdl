@@ -1,0 +1,77 @@
+/// One row per exception raised by a check.
+table fact_exception
+	lineageTag: 829b2447-87cb-b2dc-42d1-aa8b8029007b
+
+	column exception_id
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: f854894c-10d8-e186-4ff5-092b62ac8754
+		summarizeBy: none
+		sourceColumn: exception_id
+
+	column file_id
+		dataType: string
+		lineageTag: 8be6a21f-e97a-db99-3440-8d4f00768a58
+		summarizeBy: none
+		sourceColumn: file_id
+
+	column cedant_id
+		dataType: string
+		isHidden
+		lineageTag: 4da3248d-750e-5309-dbab-cd9bf415cc84
+		summarizeBy: none
+		sourceColumn: cedant_id
+
+	column period
+		dataType: string
+		isHidden
+		lineageTag: 6093888e-3093-c111-8b3f-90cd563e0202
+		summarizeBy: none
+		sourceColumn: period
+
+	column file_type
+		dataType: string
+		isHidden
+		lineageTag: c58e1c2f-7dd8-f696-e640-76cd7e9a8669
+		summarizeBy: none
+		sourceColumn: file_type
+
+	column rule_id
+		dataType: string
+		isHidden
+		lineageTag: d07c63fd-1d4e-ac28-f8a6-5f149fadd25b
+		summarizeBy: none
+		sourceColumn: rule_id
+
+	column row_num
+		dataType: int64
+		formatString: #,0
+		lineageTag: 35b43841-ce81-83d4-2996-ece99ac3086a
+		summarizeBy: none
+		sourceColumn: row_num
+
+	column record_key
+		dataType: string
+		lineageTag: 9a5ffc1f-9a42-1dcb-8006-e2b5a1885147
+		summarizeBy: none
+		sourceColumn: record_key
+
+	column detail
+		dataType: string
+		lineageTag: 7d027f84-dc14-49cb-e534-1e124c7585c2
+		summarizeBy: none
+		sourceColumn: detail
+
+	partition fact_exception = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_exception.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"exception_id", Int64.Type}, {"file_id", type text}, {"cedant_id", type text}, {"period", type text}, {"file_type", type text}, {"rule_id", type text}, {"row_num", Int64.Type}, {"record_key", type text}, {"detail", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

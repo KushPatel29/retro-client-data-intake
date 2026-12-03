@@ -1,0 +1,71 @@
+/// What loaded to production, per client and month, in the treaty currency.
+table fact_portfolio
+	lineageTag: 4fa4a90f-49e2-a0ed-871f-290579971ab4
+
+	column cedant_id
+		dataType: string
+		isHidden
+		lineageTag: 717ce79b-9ee7-81d9-219d-7474c0fea87b
+		summarizeBy: none
+		sourceColumn: cedant_id
+
+	column period
+		dataType: string
+		isHidden
+		lineageTag: 87ece4b0-099b-6139-5df7-caa746c2573c
+		summarizeBy: none
+		sourceColumn: period
+
+	column policies_loaded
+		dataType: int64
+		formatString: #,0
+		lineageTag: 541f225b-40b3-3601-51a6-7d58a669df47
+		summarizeBy: none
+		sourceColumn: policies_loaded
+
+	column face_amount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 74daf0b2-a2ac-f307-85b6-e8157704f677
+		summarizeBy: none
+		sourceColumn: face_amount
+
+	column ceded_amount
+		dataType: double
+		formatString: #,0.00
+		lineageTag: a03ea104-fe9b-40ac-029b-475b6d692092
+		summarizeBy: none
+		sourceColumn: ceded_amount
+
+	column premium_loaded
+		dataType: double
+		formatString: #,0.00
+		lineageTag: b65fa044-fa42-a5c4-980f-40d34b16bb5a
+		summarizeBy: none
+		sourceColumn: premium_loaded
+
+	column claims_loaded
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 88a91f9d-99e5-73ca-07e6-b10e240726b5
+		summarizeBy: none
+		sourceColumn: claims_loaded
+
+	column currency
+		dataType: string
+		lineageTag: 0414f208-d3fd-2c0d-1761-7cb478fedb2f
+		summarizeBy: none
+		sourceColumn: currency
+
+	partition fact_portfolio = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_portfolio.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"cedant_id", type text}, {"period", type text}, {"policies_loaded", Int64.Type}, {"face_amount", type number}, {"ceded_amount", type number}, {"premium_loaded", type number}, {"claims_loaded", type number}, {"currency", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

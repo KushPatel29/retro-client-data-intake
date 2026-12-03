@@ -1,0 +1,114 @@
+/// One row describing the run.
+table fact_run
+	lineageTag: 25e7d352-c850-f679-34f9-c75247409c10
+
+	column as_of
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: bb6bdcb4-75b8-649f-4a32-7aff7ef89b4e
+		summarizeBy: none
+		sourceColumn: as_of
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column seed
+		dataType: string
+		lineageTag: 40012397-65b4-cb71-cb05-e944231ea322
+		summarizeBy: none
+		sourceColumn: seed
+
+	column profile
+		dataType: string
+		lineageTag: f134ce01-6927-bff0-a2af-6295977a6b36
+		summarizeBy: none
+		sourceColumn: profile
+
+	column checks
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5432e005-25c3-1426-491f-b5f3b6a28bc1
+		summarizeBy: none
+		sourceColumn: checks
+
+	column planted
+		dataType: int64
+		formatString: #,0
+		lineageTag: 22fab45a-90f0-de46-5e00-34e603170952
+		summarizeBy: none
+		sourceColumn: planted
+
+	column caught
+		dataType: int64
+		formatString: #,0
+		lineageTag: 218675c6-708c-d802-ee48-75875407ca0f
+		summarizeBy: none
+		sourceColumn: caught
+
+	column missed
+		dataType: int64
+		formatString: #,0
+		lineageTag: c4c66904-516f-302c-d6f2-2f578df890fe
+		summarizeBy: none
+		sourceColumn: missed
+
+	column false_alarms
+		dataType: int64
+		formatString: #,0
+		lineageTag: 43d9adee-a739-435d-9179-f9b7b339cd5b
+		summarizeBy: none
+		sourceColumn: false_alarms
+
+	column critical_in_production
+		dataType: int64
+		formatString: #,0
+		lineageTag: 49926da3-3a7a-106a-b562-f05044448fec
+		summarizeBy: none
+		sourceColumn: critical_in_production
+
+	column records_received
+		dataType: int64
+		formatString: #,0
+		lineageTag: a556c051-8216-309b-a0be-fda510c3df6d
+		summarizeBy: none
+		sourceColumn: records_received
+
+	column records_loaded
+		dataType: int64
+		formatString: #,0
+		lineageTag: 514198b3-d270-a7bf-0207-0e647ca86bc6
+		summarizeBy: none
+		sourceColumn: records_loaded
+
+	column records_held_back
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7dc098e2-1339-3e83-0957-eaa7a7599c90
+		summarizeBy: none
+		sourceColumn: records_held_back
+
+	column files_registered
+		dataType: int64
+		formatString: #,0
+		lineageTag: 50518b22-e1bb-0eee-45c7-090835795181
+		summarizeBy: none
+		sourceColumn: files_registered
+
+	column run_seconds
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 828aa9ec-62df-8945-05b2-9b3bca69badc
+		summarizeBy: none
+		sourceColumn: run_seconds
+
+	partition fact_run = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_run.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"as_of", type date}, {"seed", type text}, {"profile", type text}, {"checks", Int64.Type}, {"planted", Int64.Type}, {"caught", Int64.Type}, {"missed", Int64.Type}, {"false_alarms", Int64.Type}, {"critical_in_production", Int64.Type}, {"records_received", Int64.Type}, {"records_loaded", Int64.Type}, {"records_held_back", Int64.Type}, {"files_registered", Int64.Type}, {"run_seconds", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,52 @@
+/// The 31 checks: 23 record-level SQL rules and 8 file-level checks.
+table dim_rule
+	lineageTag: f0732c66-9721-c7af-be87-de41d0d8d65f
+
+	column rule_id
+		dataType: string
+		lineageTag: 1206f901-f73f-7414-63ce-8b368f1391e4
+		summarizeBy: none
+		sourceColumn: rule_id
+
+	column rule_name
+		dataType: string
+		lineageTag: c96c9337-ed49-64d1-0eff-b250476629f7
+		summarizeBy: none
+		sourceColumn: rule_name
+
+	column file_type
+		dataType: string
+		lineageTag: 7de85de3-40f4-4a40-0b20-374ba841d6ef
+		summarizeBy: none
+		sourceColumn: file_type
+
+	column severity
+		dataType: string
+		lineageTag: 07b055a0-3565-d5b1-f0eb-4cd10d9f665e
+		summarizeBy: none
+		sourceColumn: severity
+
+	column dimension
+		dataType: string
+		lineageTag: 69eb5282-04de-306d-ca5f-d7ae5613f299
+		summarizeBy: none
+		sourceColumn: dimension
+
+	column rule_label
+		dataType: string
+		lineageTag: 76f904c7-85b0-1ab3-3d73-1d4c4031b604
+		summarizeBy: none
+		sourceColumn: rule_label
+
+	partition dim_rule = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\dim_rule.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"rule_id", type text}, {"rule_name", type text}, {"file_type", type text}, {"severity", type text}, {"dimension", type text}, {"rule_label", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

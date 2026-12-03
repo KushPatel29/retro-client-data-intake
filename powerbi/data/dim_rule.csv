@@ -1,0 +1,32 @@
+rule_id,rule_name,file_type,severity,dimension,rule_label
+BL001,Billed policy not in inforce,billing,CRITICAL,Reconciliation,BL001 Billed policy not in inforce
+BL002,Negative premium not marked as reversal,billing,CRITICAL,Validity,BL002 Negative premium not marked as reversal
+BL003,Premium billed on terminated policy,billing,WARNING,Reconciliation,BL003 Premium billed on terminated policy
+BL004,Duplicate billing line,billing,CRITICAL,Uniqueness,BL004 Duplicate billing line
+BL005,Premium differs from treaty rate by more than 25%,billing,WARNING,Reconciliation,BL005 Premium differs from treaty rate by more than 25%
+CL001,Claim on policy never reported inforce,claims,CRITICAL,Reconciliation,CL001 Claim on policy never reported inforce
+CL002,Event date before policy issue date,claims,CRITICAL,Consistency,CL002 Event date before policy issue date
+CL003,Claim larger than amount ceded,claims,CRITICAL,Reconciliation,CL003 Claim larger than amount ceded
+CL004,Claim on policy still reported active,claims,WARNING,Consistency,CL004 Claim on policy still reported active
+FL001,Record count does not match control,any,CRITICAL,Reconciliation,FL001 Record count does not match control
+FL002,Amount total does not match control,any,CRITICAL,Reconciliation,FL002 Amount total does not match control
+FL003,File layout changed,any,CRITICAL,Completeness,FL003 File layout changed
+FL004,File not received by due date,any,CRITICAL,Timeliness,FL004 File not received by due date
+FL005,Same file sent twice,any,WARNING,Intake,FL005 Same file sent twice
+FL006,File received after due date,any,WARNING,Timeliness,FL006 File received after due date
+FL007,Unexpected extra column,any,WARNING,Completeness,FL007 Unexpected extra column
+FL008,No control totals supplied,any,WARNING,Reconciliation,FL008 No control totals supplied
+IF001,Required field missing,inforce,CRITICAL,Completeness,IF001 Required field missing
+IF002,Duplicate policy and life in file,inforce,CRITICAL,Uniqueness,IF002 Duplicate policy and life in file
+IF003,Date cannot be read,inforce,CRITICAL,Validity,IF003 Date cannot be read
+IF004,Date of birth after issue date,inforce,CRITICAL,Consistency,IF004 Date of birth after issue date
+IF005,Issue age does not match DOB,inforce,WARNING,Consistency,IF005 Issue age does not match DOB
+IF006,Face amount zero or negative,inforce,CRITICAL,Validity,IF006 Face amount zero or negative
+IF007,Face amount above jumbo limit,inforce,WARNING,Validity,IF007 Face amount above jumbo limit
+IF008,Retro share outside 0-100%,inforce,CRITICAL,Validity,IF008 Retro share outside 0-100%
+IF009,Code not recognised,inforce,CRITICAL,Validity,IF009 Code not recognised
+IF010,Issue age outside treaty limits,inforce,WARNING,Validity,IF010 Issue age outside treaty limits
+IF011,Currency does not match treaty,inforce,CRITICAL,Validity,IF011 Currency does not match treaty
+RF001,"Active last month, missing this month",inforce,WARNING,Roll-forward,"RF001 Active last month, missing this month"
+RF002,Face amount changed by more than 50%,inforce,WARNING,Roll-forward,RF002 Face amount changed by more than 50%
+RF003,New this month but issued before this month,inforce,WARNING,Roll-forward,RF003 New this month but issued before this month

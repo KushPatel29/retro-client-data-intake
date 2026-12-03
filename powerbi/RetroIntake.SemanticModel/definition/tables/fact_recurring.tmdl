@@ -1,0 +1,50 @@
+/// Checks failing for the same client in two or more months.
+table fact_recurring
+	lineageTag: a7db6fb5-33ae-f996-27e1-83df5f0439ff
+
+	column cedant_id
+		dataType: string
+		isHidden
+		lineageTag: a3543236-e2ce-f3f6-5006-5c859df860c7
+		summarizeBy: none
+		sourceColumn: cedant_id
+
+	column rule_id
+		dataType: string
+		isHidden
+		lineageTag: ecda9087-8bd8-3d62-7028-f8c0d1077978
+		summarizeBy: none
+		sourceColumn: rule_id
+
+	column months_seen
+		dataType: int64
+		formatString: #,0
+		lineageTag: df5654f0-8aef-10d2-c7cc-3240643a23b1
+		summarizeBy: none
+		sourceColumn: months_seen
+
+	column occurrences
+		dataType: int64
+		formatString: #,0
+		lineageTag: eb7070ea-3081-8972-68d2-044fea313a09
+		summarizeBy: none
+		sourceColumn: occurrences
+
+	column periods
+		dataType: string
+		lineageTag: 4c42363c-2604-ecc9-5391-f52ecfff6c55
+		summarizeBy: none
+		sourceColumn: periods
+
+	partition fact_recurring = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_recurring.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"cedant_id", type text}, {"rule_id", type text}, {"months_seen", Int64.Type}, {"occurrences", Int64.Type}, {"periods", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,4 @@
+cedant_id,rule_id,months_seen,occurrences,periods
+C03,IF007,3,3,"2026-07, 2026-08, 2026-09"
+C01,IF010,2,2,"2026-08, 2026-09"
+C01,IF007,2,2,"2026-08, 2026-09"

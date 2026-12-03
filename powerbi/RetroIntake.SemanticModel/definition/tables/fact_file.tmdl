@@ -1,0 +1,140 @@
+/// One row per expected file: arrival, controls, critical and warning rows, gate decision.
+table fact_file
+	lineageTag: a8d2ca63-55d2-853c-2b90-80e76e1cef78
+
+	column file_id
+		dataType: string
+		lineageTag: c1bfcc42-933f-15fa-91ff-e3bab23e6d44
+		summarizeBy: none
+		sourceColumn: file_id
+
+	column cedant_id
+		dataType: string
+		isHidden
+		lineageTag: bd4f8135-27d8-b9f6-33fc-015aa3959609
+		summarizeBy: none
+		sourceColumn: cedant_id
+
+	column period
+		dataType: string
+		isHidden
+		lineageTag: 524c0f82-7f50-a2df-487b-3b6dd70ec9f5
+		summarizeBy: none
+		sourceColumn: period
+
+	column file_type
+		dataType: string
+		isHidden
+		lineageTag: 24312724-c80b-7637-4b9a-a129dbf05058
+		summarizeBy: none
+		sourceColumn: file_type
+
+	column file_name
+		dataType: string
+		lineageTag: b5487259-86c1-68b6-f737-9f395fa68bb8
+		summarizeBy: none
+		sourceColumn: file_name
+
+	column received_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 322f1979-5983-5421-e4e2-6bacc5ffafb8
+		summarizeBy: none
+		sourceColumn: received_at
+
+	column due_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: bec8720e-72cc-f9cb-b1c7-1af39a43c07a
+		summarizeBy: none
+		sourceColumn: due_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column days_late
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2e78f289-2147-6282-ef54-8ec90e98cc56
+		summarizeBy: none
+		sourceColumn: days_late
+
+	column row_count
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6538c0b8-eebf-fe15-c4cf-3f6dfba621e8
+		summarizeBy: none
+		sourceColumn: row_count
+
+	column control_count
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ab0273b9-d62e-86ce-cd6e-fad73c03a490
+		summarizeBy: none
+		sourceColumn: control_count
+
+	column amount_total
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 3d5c1d51-5191-a732-8c00-feb445fe9776
+		summarizeBy: none
+		sourceColumn: amount_total
+
+	column control_total
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 496e79f7-4daa-e0d4-b650-9e795b0be816
+		summarizeBy: none
+		sourceColumn: control_total
+
+	column critical_rows
+		dataType: int64
+		formatString: #,0
+		lineageTag: 58445a91-3173-4ecf-fab4-ac518cd951dc
+		summarizeBy: none
+		sourceColumn: critical_rows
+
+	column warning_rows
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1b9caed2-9849-635b-c331-8fee94c09595
+		summarizeBy: none
+		sourceColumn: warning_rows
+
+	column row_pass_rate
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 18dd1966-a63a-54a3-a4c5-d58a57af61ee
+		summarizeBy: none
+		sourceColumn: row_pass_rate
+
+	column controls_ok
+		dataType: boolean
+		lineageTag: 78a5fa29-f00e-84b2-0345-19ef7c64c222
+		summarizeBy: none
+		sourceColumn: controls_ok
+
+	column decision
+		dataType: string
+		isHidden
+		lineageTag: 159fc9e6-5c87-a565-865e-b9607047c690
+		summarizeBy: none
+		sourceColumn: decision
+
+	column decision_reason
+		dataType: string
+		lineageTag: 4c4106be-adc1-76e7-cead-86b5cfe0e2a7
+		summarizeBy: none
+		sourceColumn: decision_reason
+
+	partition fact_file = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataPath & "\powerbi\data\fact_file.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"file_id", type text}, {"cedant_id", type text}, {"period", type text}, {"file_type", type text}, {"file_name", type text}, {"received_at", type datetime}, {"due_date", type date}, {"days_late", Int64.Type}, {"row_count", Int64.Type}, {"control_count", type number}, {"amount_total", type number}, {"control_total", type number}, {"critical_rows", Int64.Type}, {"warning_rows", Int64.Type}, {"row_pass_rate", type number}, {"controls_ok", type logical}, {"decision", type text}, {"decision_reason", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

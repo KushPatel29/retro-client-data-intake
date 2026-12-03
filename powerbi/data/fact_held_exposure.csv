@@ -1,0 +1,5 @@
+cedant_id,period,file_type,currency,records,ceded_amount,premium
+C02,2026-08,billing,USD,4038,0.0,641867.0300000028
+C02,2026-09,inforce,USD,4038,821048800.0,0.0
+C03,2026-09,inforce,USD,1517,244633200.0,0.0
+C04,2026-09,inforce,GBP,2446,317288250.0,0.0
