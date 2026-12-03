@@ -48,7 +48,7 @@ RUNBOOK_CASES = [
 def eval_mapping(inbox: Path) -> pd.DataFrame:
     cfg = load_config()
     rows = []
-    for cid, c in cfg["clients"].items():
+    for _cid, c in cfg["clients"].items():
         p = inbox / c["filename"].format(file_type="inforce", yyyymm="202607")
         parsed = mapping.read_raw(p, c, "inforce")
         sug = ai.suggest_mapping(parsed.headers, parsed.rows)

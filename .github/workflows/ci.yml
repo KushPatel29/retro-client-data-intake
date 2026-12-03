@@ -5,6 +5,19 @@ on:
   pull_request:
 
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ruff pip-audit
+      - name: Lint (syntax errors, pyflakes, bugbear)
+        run: ruff check .
+      - name: Known vulnerabilities in the runtime dependencies
+        run: pip-audit -r requirements.txt
+
   python:
     runs-on: ubuntu-latest
     steps:

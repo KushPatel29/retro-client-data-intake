@@ -8,3 +8,12 @@ font = "sans serif"
 
 [server]
 headless = true
+runOnSave = false
+maxUploadSize = 25          # MB: client files in this demo are a few MB at most
+
+[client]
+toolbarMode = "viewer"      # visitors see the app, not developer options
+showErrorDetails = "none"   # never show a stack trace to a visitor; the app shows its own message and logs the detail
+
+[browser]
+gatherUsageStats = false

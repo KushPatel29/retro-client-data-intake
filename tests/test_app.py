@@ -32,3 +32,14 @@ def test_briefing_is_the_landing_page_and_shows_no_critical_records_in_productio
     assert app.title[0].value == "Leadership briefing"
     text = " ".join(m.value for m in app.markdown)
     assert "0 records with a critical issue reached production" in text
+
+
+def test_testing_page_states_the_real_test_counts(request):
+    """The Testing page quotes how many tests exist. Hold that text to the suite actually collected."""
+    items = request.session.items
+    if len(items) < 50:
+        pytest.skip("only meaningful when the whole suite is collected")
+    app_tests = sum(1 for i in items if i.nodeid.startswith("tests/test_app.py"))
+    text = (Path(__file__).resolve().parents[1] / "app" / "views" / "testing.py").read_text()
+    assert f"{len(items)} pytest tests" in text
+    assert f"the {len(items) - app_tests} engine tests" in text and f"the {app_tests} app page tests" in text

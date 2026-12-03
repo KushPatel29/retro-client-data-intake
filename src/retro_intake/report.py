@@ -144,7 +144,7 @@ def exception_workbooks(con, root=OUTPUT) -> list[str]:
     out.mkdir(parents=True, exist_ok=True)
     written = []
     pairs = con.execute("SELECT DISTINCT cedant_id, cedant_name, period FROM mart_file_scorecard ORDER BY 1, 3").fetchall()
-    for cid, cname, period in pairs:
+    for cid, _cname, period in pairs:
         files = con.execute("""SELECT file_type AS "File", file_name AS "File name", received_at AS "Received",
                                       days_late AS "Days late", row_count AS "Rows", critical_rows AS "Rows held back",
                                       warning_rows AS "Rows with warnings", decision AS "Decision",

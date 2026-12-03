@@ -20,7 +20,6 @@ import re
 import urllib.request
 from collections import Counter
 from datetime import datetime
-from pathlib import Path
 
 from .common import ROOT, load_rules
 
@@ -191,7 +190,7 @@ def suggest_mapping(headers: list[str], rows: list[dict]) -> dict:
             cands.append((score, f, h, ns, ts, why))
     cands.sort(reverse=True)
     used_f, used_h, out = set(), set(), {}
-    for score, f, h, ns, ts, why in cands:
+    for score, f, h, ns, _ts, why in cands:
         if f in used_f or h in used_h or score < 0.35:
             continue
         used_f.add(f)

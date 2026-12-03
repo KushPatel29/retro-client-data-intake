@@ -1,3 +1,4 @@
+import math
 import plotly.express as px
 import streamlit as st
 
@@ -44,7 +45,13 @@ fig = px.scatter(rates, x="row_count", y="rate", color="new_decision", log_x=Tru
                  color_discrete_map={"GO": core.NAVY, "HOLD": core.MAG, "REJECTED": core.SLATE},
                  title="Share of rows failing critical checks, per file")
 fig.add_hline(y=rate, line_dash="dot", line_color=core.MAG, annotation_text=f"hold above {rate:.1%}")
-fig.add_vline(x=minrows, line_dash="dot", line_color=core.SLATE, annotation_text=f"min {minrows} rows")
+# On a log axis the line takes the row count, but its annotation takes log10 of it; giving the annotation the raw
+# count stretched the axis to 10^100. So the two are drawn separately.
+fig.add_vline(x=minrows, line_dash="dot", line_color=core.SLATE)
+fig.add_annotation(x=math.log10(minrows), y=1, yref="paper", text=f"min {minrows} rows", showarrow=False,
+                   xanchor="left", yanchor="top", xshift=4, font=dict(color=core.SLATE, size=11))
+lo, hi = min(rates.row_count.min(), minrows), max(rates.row_count.max(), minrows)
+fig.update_xaxes(range=[math.log10(lo) - 0.2, math.log10(hi) + 0.2])
 fig.update_traces(marker=dict(size=12))
 fig.update_layout(height=420, yaxis_tickformat=".1%", xaxis_title="rows in file", yaxis_title=None, legend_title=None)
 st.plotly_chart(fig, width="stretch")

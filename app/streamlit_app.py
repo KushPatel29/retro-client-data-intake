@@ -75,7 +75,7 @@ pages = {
         st.Page(P + "governance.py", title="Data governance", icon=":material/shield:"),
     ],
 }
-nav = st.navigation(pages)
+nav = st.navigation(pages, expanded=True)
 core.current()  # build the quarter once, with the progress message in the main area, not the sidebar
 
 with st.sidebar:
@@ -96,4 +96,14 @@ with st.sidebar:
     core.ai_mode_badge()
     st.caption("All data is synthetic. Every client, treaty and person is fictional. A portfolio project by Kush Patel.")
 
-nav.run()
+try:
+    nav.run()
+except Exception as exc:  # a page failed: show a calm message, keep the app usable, keep the detail for the logs
+    import logging
+    import traceback
+    logging.getLogger("retro_intake.app").error("page %s failed\n%s", nav.title, traceback.format_exc())
+    st.error(f"This page hit an unexpected problem ({type(exc).__name__}). The rest of the app is unaffected.",
+             icon=":material/error:")
+    st.caption("The error has been logged. Try **Generate and run** in the sidebar, or open another page.")
+    if st.button("Reload this page", icon=":material/refresh:"):
+        st.rerun()
