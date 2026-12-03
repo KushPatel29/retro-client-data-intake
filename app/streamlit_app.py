@@ -3,6 +3,39 @@ import streamlit as st
 
 st.set_page_config(page_title="Retro Data Intake", page_icon=":material/fact_check:", layout="wide")
 
+import importlib  # noqa: E402
+import sys  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+_LOCAL = (Path(__file__).resolve().parent, Path(__file__).resolve().parents[1] / "src")
+
+
+@st.cache_resource(show_spinner=False)
+def _module_stamps() -> dict:
+    return {}
+
+
+def _reload_changed_modules():
+    """Streamlit Community Cloud pulls a new commit into the running server without restarting it. The page
+    scripts are re-read, but modules they import (core, retro_intake.*) would stay at the old version and the
+    app would mix old and new code. Reload this project's modules whenever their files change."""
+    stamps = _module_stamps()
+    local = {n: m for n, m in list(sys.modules.items())
+             if (n == "core" or n.startswith("retro_intake")) and getattr(m, "__spec__", None)
+             and getattr(m, "__file__", None) and any(Path(m.__file__).resolve().is_relative_to(d) for d in _LOCAL)}
+    now = {n: Path(m.__file__).stat().st_mtime for n, m in local.items()}
+    first = not stamps
+    changed = [n for n in local if first or stamps.get(n) != now[n]]
+    if changed and not (first and len(local) == 0):
+        order = sorted(local, key=lambda n: (n == "core", n))  # package modules first, core last
+        for _ in range(2):  # twice, so names imported between modules all point at new code
+            for n in order:
+                importlib.reload(local[n])
+    stamps.clear()
+    stamps.update(now)
+
+
+_reload_changed_modules()
 import core  # noqa: E402
 
 P = "views/"

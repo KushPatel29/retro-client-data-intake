@@ -49,9 +49,9 @@ def page_title(page):
     """The app's first heading, to confirm which version is live."""
     for frame in page.frames:
         try:
-            h = frame.query_selector("h1")
-            if h:
-                return h.inner_text().strip()[:80]
+            if frame.query_selector(READY_SELECTOR):
+                h = frame.query_selector("h1")
+                return h.inner_text().strip()[:80] if h else "?"
         except Exception:
             pass
     return "?"
