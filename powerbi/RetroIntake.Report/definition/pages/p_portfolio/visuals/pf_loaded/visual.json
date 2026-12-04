@@ -10,10 +10,10 @@
     "tabOrder": 1170
   },
   "visual": {
-    "visualType": "pivotTable",
+    "visualType": "tableEx",
     "query": {
       "queryState": {
-        "Rows": {
+        "Values": {
           "projections": [
             {
               "field": {
@@ -28,7 +28,7 @@
               },
               "queryRef": "dim_client.client",
               "nativeQueryRef": "client",
-              "active": true
+              "displayName": "Client"
             },
             {
               "field": {
@@ -43,58 +43,8 @@
               },
               "queryRef": "dim_client.currency",
               "nativeQueryRef": "currency",
-              "active": true
-            }
-          ]
-        },
-        "Values": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Policies Loaded"
-                }
-              },
-              "queryRef": "_Measures.Policies Loaded",
-              "nativeQueryRef": "Policies Loaded"
+              "displayName": "Currency"
             },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Ceded Loaded"
-                }
-              },
-              "queryRef": "_Measures.Ceded Loaded",
-              "nativeQueryRef": "Ceded Loaded"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Premium Loaded"
-                }
-              },
-              "queryRef": "_Measures.Premium Loaded",
-              "nativeQueryRef": "Premium Loaded"
-            }
-          ]
-        },
-        "Columns": {
-          "projections": [
             {
               "field": {
                 "Column": {
@@ -108,44 +58,95 @@
               },
               "queryRef": "dim_period.month_label",
               "nativeQueryRef": "month_label",
-              "active": true
+              "displayName": "Month"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Policies Loaded"
+                }
+              },
+              "queryRef": "_Measures.Policies Loaded",
+              "nativeQueryRef": "Policies Loaded",
+              "displayName": "Policies"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Ceded Loaded"
+                }
+              },
+              "queryRef": "_Measures.Ceded Loaded",
+              "nativeQueryRef": "Ceded Loaded",
+              "displayName": "Ceded face amount"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Premium Loaded"
+                }
+              },
+              "queryRef": "_Measures.Premium Loaded",
+              "nativeQueryRef": "Premium Loaded",
+              "displayName": "Premium"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Claims Loaded"
+                }
+              },
+              "queryRef": "_Measures.Claims Loaded",
+              "nativeQueryRef": "Claims Loaded",
+              "displayName": "Claims"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_client"
+                  }
+                },
+                "Property": "client"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
       }
     },
     "objects": {
-      "columnHeaders": [
+      "total": [
         {
           "properties": {
-            "autoSizeColumnWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "alignment": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Center'"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "subTotals": [
-        {
-          "properties": {
-            "rowSubtotals": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            },
-            "columnSubtotals": {
+            "totals": {
               "expr": {
                 "Literal": {
                   "Value": "false"
@@ -167,6 +168,19 @@
             }
           }
         }
+      ],
+      "columnHeaders": [
+        {
+          "properties": {
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -176,7 +190,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Matrix of policies, ceded amount and premium loaded by client and month.'"
+                  "Value": "'Table of policies, ceded face amount, premium and claims loaded to production by client and month, in each treaty''s currency.'"
                 }
               }
             }
@@ -209,7 +223,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Each client in its treaty currency; held months are missing until the client resends'"
+                  "Value": "'In each treaty''s currency; a month whose inforce file was held has no row until the client resends'"
                 }
               }
             },

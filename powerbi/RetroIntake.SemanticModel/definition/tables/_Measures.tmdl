@@ -54,14 +54,15 @@ table _Measures
 		displayFolder: Files
 
 	measure 'File Status' =
-			VAR d = SELECTEDVALUE(fact_file[decision])
-			VAR c = SUM(fact_file[critical_rows])
-			RETURN SWITCH(d,
+			VAR d = CALCULATE(SELECTEDVALUE(fact_file[decision]), fact_file[decision] <> "REJECTED")
+			VAR dups = CALCULATE(COUNTROWS(fact_file), fact_file[decision] = "REJECTED")
+			VAR c = CALCULATE(SUM(fact_file[critical_rows]), fact_file[decision] <> "REJECTED")
+			VAR s = SWITCH(d,
 			    "GO", IF(c > 0, FORMAT(c, "#,0") & " held back", "Loaded"),
 			    "HOLD", "Held",
 			    "MISSING", "Missing",
-			    "REJECTED", "Duplicate",
 			    BLANK())
+			RETURN IF(dups > 0, IF(ISBLANK(s), "Duplicate", s & " + dup"), s)
 		lineageTag: f7d6b685-035a-39d2-a462-b650eba9dbcc
 		displayFolder: Files
 
@@ -186,8 +187,9 @@ table _Measures
 		displayFolder: Portfolio
 
 	measure 'Policies Loaded Latest' =
-			VAR vLatest = CALCULATE(MAX(dim_period[period_index]), ALLSELECTED(dim_period))
-			RETURN CALCULATE([Policies Loaded], REMOVEFILTERS(dim_period), dim_period[period_index] = vLatest)
+			SUMX(VALUES(dim_client[cedant_id]),
+			    VAR p = CALCULATE(MAX(fact_portfolio[period]))
+			    RETURN CALCULATE(SUM(fact_portfolio[policies_loaded]), REMOVEFILTERS(dim_period), fact_portfolio[period] = p))
 		formatString: #,0
 		lineageTag: fd1be70d-766f-e651-5091-ac471c1c74dd
 		displayFolder: Portfolio
@@ -331,7 +333,9 @@ table _Measures
 		displayFolder: Report UI
 
 	measure 'Exceptions Caption' =
-			FORMAT([Clients Affected], "0") & " clients, " & FORMAT(DISTINCTCOUNT(fact_exception[rule_id]), "0") & " checks"
+			VAR n = [Clients Affected] + 0
+			VAR r = DISTINCTCOUNT(fact_exception[rule_id]) + 0
+			RETURN FORMAT(n, "0") & IF(n = 1, " client, ", " clients, ") & FORMAT(r, "0") & IF(r = 1, " check", " checks")
 		lineageTag: f7d7ddbf-a344-40d4-c224-e227f643422e
 		displayFolder: Report UI
 
@@ -351,7 +355,7 @@ table _Measures
 		lineageTag: 5257de03-2b8d-c597-a358-99547a12ecce
 		displayFolder: Report UI
 
-	measure 'Policies Caption' = "active policies loaded, " & [Latest Month Label]
+	measure 'Policies Caption' = "each client's latest month in production"
 		lineageTag: 39957e1d-94eb-dc58-5f4d-d9d06b60658e
 		displayFolder: Report UI
 
@@ -397,20 +401,23 @@ table _Measures
 		displayFolder: Report UI
 
 	measure 'File Status Colour' =
-			VAR d = SELECTEDVALUE(fact_file[decision])
+			VAR d = CALCULATE(SELECTEDVALUE(fact_file[decision]), fact_file[decision] <> "REJECTED")
+			VAR c = CALCULATE(SUM(fact_file[critical_rows]), fact_file[decision] <> "REJECTED")
 			RETURN SWITCH(TRUE(),
 			    d = "HOLD", "#E0115F",
 			    d = "MISSING", "#F3B6CB",
 			    d = "REJECTED", "#8A94AD",
-			    d = "GO" && SUM(fact_file[critical_rows]) > 0, "#DCE3F2",
+			    d = "GO" && c > 0, "#DCE3F2",
 			    d = "GO", "#1B2540",
+			    CALCULATE(COUNTROWS(fact_file), fact_file[decision] = "REJECTED") > 0, "#8A94AD",
 			    BLANK())
 		lineageTag: 15f9a5f0-16ca-bdbb-2592-468e66a40d67
 		displayFolder: Report UI
 
 	measure 'File Status Font' =
-			VAR d = SELECTEDVALUE(fact_file[decision])
-			RETURN IF(d = "GO" && SUM(fact_file[critical_rows]) > 0 || d = "MISSING", "#1B2540", "#FFFFFF")
+			VAR d = CALCULATE(SELECTEDVALUE(fact_file[decision]), fact_file[decision] <> "REJECTED")
+			VAR c = CALCULATE(SUM(fact_file[critical_rows]), fact_file[decision] <> "REJECTED")
+			RETURN IF(d = "GO" && c > 0 || d = "MISSING", "#1B2540", "#FFFFFF")
 		lineageTag: 6cd8274a-ff70-607d-3261-5aa06cc81a4d
 		displayFolder: Report UI
 
@@ -428,6 +435,10 @@ table _Measures
 
 	measure 'Exception Heat Font' = IF([Exceptions] >= 2, "#FFFFFF", "#1B2540")
 		lineageTag: e0e64a42-8c47-5aa8-8b15-d01290c3950f
+		displayFolder: Report UI
+
+	measure 'Quality Font' = IF([Quality Score] >= 85, "#FFFFFF", "#1B2540")
+		lineageTag: 90643842-15ca-9dcd-1320-b3089df47e22
 		displayFolder: Report UI
 
 	measure 'Movement Colour' = IF([Unexplained Movement] = 0, "#1B2540", "#E0115F")
@@ -463,24 +474,23 @@ table _Measures
 			    FORMAT([Exceptions], "#,0") & " exceptions from " & FORMAT(DISTINCTCOUNT(fact_exception[rule_id]), "0")
 			        & " checks. " & MAXX(vTopDim, dim_rule[dimension]) & " is the largest group ("
 			        & FORMAT(MAXX(vTopDim, [@n]), "#,0") & "). "
-			        & MAXX(vTopClient, dim_client[client]) & " raises the most (" & FORMAT(MAXX(vTopClient, [@n]), "#,0") & "). "
-			        & "Select a bar or a cell to filter the page; right-click a check and choose Drill through to see every record.
+			        & MAXX(vTopClient, dim_client[client]) & " raises the most (" & FORMAT(MAXX(vTopClient, [@n]), "#,0") & ")."
 		lineageTag: 3e4ff63b-6add-14b0-8270-198ba7d9fc31
 		displayFolder: Report UI
 
 	measure 'KPI Records Received' =
 			VAR vShown = IF(ISBLANK([Records Received]), "0", FORMAT([Records Received], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Records Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Records received</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Records received</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -491,16 +501,16 @@ table _Measures
 	measure 'KPI Files Loaded' =
 			VAR vShown = FORMAT([Files Loaded], "0") & " of " & FORMAT([Files Expected], "0")
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Files Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Files loaded</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Files loaded</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Loaded First Time %], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Loaded First Time %], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -511,16 +521,16 @@ table _Measures
 	measure 'KPI Records Held Back' =
 			VAR vShown = IF(ISBLANK([Records Held Back]), "0", FORMAT([Records Held Back], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Held Back Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Records held back for correction</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Records held back for correction</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -531,16 +541,16 @@ table _Measures
 	measure 'KPI Critical In Production' =
 			VAR vShown = IF(ISBLANK([Critical In Production]), "0", FORMAT([Critical In Production], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Production Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = COALESCE([Production Colour], "#1B2540")
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Critical records in production</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Critical records in production</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -551,16 +561,16 @@ table _Measures
 	measure 'KPI Quality Score' =
 			VAR vShown = FORMAT([Quality Score Latest], "0.0")
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Quality Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = COALESCE([Quality Colour], "#1B2540")
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Quality score, latest month</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Quality score, latest month</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE(DIVIDE([Quality Score Latest], 100), 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE(DIVIDE([Quality Score Latest], 100), 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -571,16 +581,16 @@ table _Measures
 	measure 'KPI Files Expected' =
 			VAR vShown = IF(ISBLANK([Files Expected]), "0", FORMAT([Files Expected], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Expected Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Files expected</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Files expected</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -591,16 +601,16 @@ table _Measures
 	measure 'KPI On Time' =
 			VAR vShown = FORMAT([On Time %], "0%")
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([On Time Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Received on time</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Received on time</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([On Time %], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([On Time %], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -611,16 +621,16 @@ table _Measures
 	measure 'KPI Files Late' =
 			VAR vShown = IF(ISBLANK([Files Late]), "0", FORMAT([Files Late], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Late Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Files late</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Files late</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -631,16 +641,16 @@ table _Measures
 	measure 'KPI Files Missing' =
 			VAR vShown = IF(ISBLANK([Files Missing]), "0", FORMAT([Files Missing], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Missing Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Files missing</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Files missing</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -651,16 +661,16 @@ table _Measures
 	measure 'KPI Duplicates' =
 			VAR vShown = IF(ISBLANK([Duplicates Rejected]), "0", FORMAT([Duplicates Rejected], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Duplicate Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Duplicates rejected</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Duplicates rejected</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -671,16 +681,16 @@ table _Measures
 	measure 'KPI Exceptions' =
 			VAR vShown = IF(ISBLANK([Exceptions]), "0", FORMAT([Exceptions], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Exceptions Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Exceptions</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Exceptions</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -691,16 +701,16 @@ table _Measures
 	measure 'KPI Critical' =
 			VAR vShown = IF(ISBLANK([Critical Exceptions]), "0", FORMAT([Critical Exceptions], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Critical Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Critical</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Critical</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -711,16 +721,16 @@ table _Measures
 	measure 'KPI Warnings' =
 			VAR vShown = IF(ISBLANK([Warning Exceptions]), "0", FORMAT([Warning Exceptions], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Warning Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Warnings</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Warnings</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -731,16 +741,16 @@ table _Measures
 	measure 'KPI Recurring' =
 			VAR vShown = IF(ISBLANK([Recurring Issues]), "0", FORMAT([Recurring Issues], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Recurring Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Recurring issues</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Recurring issues</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -751,16 +761,16 @@ table _Measures
 	measure 'KPI Pass Rate' =
 			VAR vShown = FORMAT([Record Pass Rate], "0.0%")
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Pass Rate Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Records passing critical checks</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Records passing critical checks</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Record Pass Rate], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Record Pass Rate], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -771,16 +781,16 @@ table _Measures
 	measure 'KPI Policies' =
 			VAR vShown = IF(ISBLANK([Policies Loaded Latest]), "0", FORMAT([Policies Loaded Latest], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Policies Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Policies loaded</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Active policies in production</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -791,16 +801,16 @@ table _Measures
 	measure 'KPI New Business' =
 			VAR vShown = IF(ISBLANK([New Business]), "0", FORMAT([New Business], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([New Business Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>New business</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>New business</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -811,16 +821,16 @@ table _Measures
 	measure 'KPI Lapsed' =
 			VAR vShown = IF(ISBLANK([Lapsed]), "0", FORMAT([Lapsed], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Lapsed Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Lapsed</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Lapsed</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -831,16 +841,16 @@ table _Measures
 	measure 'KPI Held Exposure' =
 			VAR vShown = COALESCE([Held Exposure Summary], "none")
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Exposure Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Kept out until resent</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Kept out until resent</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -851,16 +861,16 @@ table _Measures
 	measure 'KPI Unexplained' =
 			VAR vShown = IF(ISBLANK([Unexplained Movement]), "0", FORMAT([Unexplained Movement], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Roll-forward Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = COALESCE([Movement Colour], "#1B2540")
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Unexplained movement</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Unexplained movement</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -871,16 +881,16 @@ table _Measures
 	measure 'KPI Checks' =
 			VAR vShown = IF(ISBLANK([Checks]), "0", FORMAT([Checks], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Checks Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Checks</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Checks</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -891,16 +901,16 @@ table _Measures
 	measure 'KPI Planted' =
 			VAR vShown = IF(ISBLANK([Problems Planted]), "0", FORMAT([Problems Planted], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Planted Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Problems planted</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Problems planted</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -911,16 +921,16 @@ table _Measures
 	measure 'KPI Caught' =
 			VAR vShown = IF(ISBLANK([Problems Caught]), "0", FORMAT([Problems Caught], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([Caught Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>Problems caught</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>Problems caught</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Detection Rate], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<rect x='16' y='74' width='256' height='5' rx='2.5' fill='#E3E7EF'/><rect x='16' y='74' width='" & ROUND(256 * MAX(0, MIN(1, COALESCE([Detection Rate], 0))), 0) & "' height='5' rx='2.5' fill='" & vAccent & "'/>" & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")
@@ -931,16 +941,16 @@ table _Measures
 	measure 'KPI False Alarms' =
 			VAR vShown = IF(ISBLANK([False Alarms]), "0", FORMAT([False Alarms], "#,0"))
 			VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([False Alarm Caption], ""), "&", "&amp;"), "<", "&lt;")
-			VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+			VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 			VAR vAccent = "#1B2540"
 			VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 			VAR vSvg =
 			    "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
 			        & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='#FFFFFF' stroke='#E3E7EF'/>"
 			        & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='#5B6478'>False alarms</text>"
+			        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='#5B6478'>False alarms</text>"
 			        & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='#1B2540'>" & vShown & "</text>"
-			        & "<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='#5B6478'>" & vCaption & "</text>"
+			        & "<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='#5B6478'>" & vCaption & "</text>"
 			        & "</svg>"
 			RETURN
 			    "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")

@@ -9,6 +9,11 @@ is a field the model defines, and [`tests/test_powerbi.py`](../tests/test_powerb
 every report file against the Microsoft JSON schema it declares, every DAX reference, the CSV columns, every key
 in a fact against its dimension, alt text on every visual, and that the report's headline figures match the run.
 
+![Overview page](../docs/powerbi/1-overview.jpg)
+
+Opened, refreshed and checked in Power BI Desktop: every page, the slicers, the page buttons and the
+drill-through. The screenshots below are from that check, with the baseline data in `data/`.
+
 ## Open it
 
 1. Clone the repository and use a recent Power BI Desktop. If it says the project needs a preview feature,
@@ -33,6 +38,12 @@ Buttons in Desktop need **Ctrl+click** (Desktop is an editor); in the Power BI s
 | Exception detail | Every record behind a check. A drill-through page: right-click any check or client, **Drill through > Exception detail**. |
 | Portfolio | What reached production, by client in its treaty currency, and does the inforce roll-forward tie out? |
 | Controls | Does the control work? Problems planted and caught by check, false alarms, the rule catalogue. |
+
+| | |
+| --- | --- |
+| ![File intake](../docs/powerbi/2-file-intake.jpg) | ![Exceptions](../docs/powerbi/3-exceptions.jpg) |
+| ![Exception detail](../docs/powerbi/4-exception-detail.jpg) | ![Portfolio](../docs/powerbi/5-portfolio.jpg) |
+| ![Controls](../docs/powerbi/6-controls.jpg) | |
 
 Every page has the same header: title, the question, a line saying which clients and months are in view,
 Client and Month slicers, and buttons to every page.

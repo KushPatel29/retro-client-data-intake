@@ -28,6 +28,7 @@
               },
               "queryRef": "dim_client.client",
               "nativeQueryRef": "client",
+              "displayName": "Client",
               "active": true
             }
           ]

@@ -28,6 +28,7 @@
               },
               "queryRef": "dim_client.client",
               "nativeQueryRef": "client",
+              "displayName": "Client",
               "active": true
             }
           ]
@@ -65,6 +66,7 @@
               },
               "queryRef": "dim_period.month_label",
               "nativeQueryRef": "month_label",
+              "displayName": "Month",
               "active": true
             }
           ]
@@ -126,6 +128,22 @@
                         }
                       },
                       "Property": "Quality Colour"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "_Measures"
+                        }
+                      },
+                      "Property": "Quality Font"
                     }
                   }
                 }

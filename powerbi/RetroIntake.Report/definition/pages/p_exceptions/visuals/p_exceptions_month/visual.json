@@ -28,6 +28,7 @@
               },
               "queryRef": "dim_period.month_label",
               "nativeQueryRef": "month_label",
+              "displayName": "Month",
               "active": true
             }
           ]

@@ -3,9 +3,9 @@
   "name": "in_late",
   "position": {
     "x": 836,
-    "y": 246,
+    "y": 508,
     "z": 1180,
-    "height": 250,
+    "height": 196,
     "width": 420,
     "tabOrder": 1180
   },
@@ -105,6 +105,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "45L"
                 }
               }
             }

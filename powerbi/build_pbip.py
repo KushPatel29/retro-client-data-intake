@@ -150,16 +150,16 @@ def svg_tile(label: str, value_expr: str, caption_measure: str, accent: str = NA
     return f"""
 VAR vShown = {value_expr}
 VAR vCaptionRaw = SUBSTITUTE(SUBSTITUTE(COALESCE([{caption_measure}], ""), "&", "&amp;"), "<", "&lt;")
-VAR vCaption = IF(LEN(vCaptionRaw) > 52, LEFT(vCaptionRaw, 50) & "…", vCaptionRaw)
+VAR vCaption = IF(LEN(vCaptionRaw) > 46, LEFT(vCaptionRaw, 44) & "…", vCaptionRaw)
 VAR vAccent = {acc}
 VAR vSize = IF(LEN(vShown) > 14, 17, IF(LEN(vShown) > 10, 22, 28))
 VAR vSvg =
     "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='104' viewBox='0 0 288 104'>"
         & "<rect x='0.5' y='0.5' width='287' height='103' rx='10' fill='{CARD}' stroke='{LINE}'/>"
         & "<rect x='0' y='16' width='4' height='72' rx='2' fill='" & vAccent & "'/>"
-        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='11' fill='{MUTED}'>{label}</text>"
+        & "<text x='16' y='26' font-family='Segoe UI Semibold' font-size='12' fill='{MUTED}'>{label}</text>"
         & "<text x='16' y='62' font-family='Segoe UI Semibold' font-size='" & vSize & "' fill='{INK}'>" & vShown & "</text>"
-        & {bar}"<text x='16' y='94' font-family='Segoe UI' font-size='10' fill='{MUTED}'>" & vCaption & "</text>"
+        & {bar}"<text x='16' y='95' font-family='Segoe UI' font-size='11' fill='{MUTED}'>" & vCaption & "</text>"
         & "</svg>"
 RETURN
     "data:image/svg+xml;utf8," & SUBSTITUTE(SUBSTITUTE(vSvg, "%", "%25"), "#", "%23")"""
@@ -189,9 +189,12 @@ MEASURES: list[tuple[str, str, str, str]] = [
      'VAR d = SELECTEDVALUE(fact_file[decision])\nRETURN IF(NOT ISBLANK(d) && d <> "GO", '
      'SELECTEDVALUE(fact_file[decision_reason]))'),
     ("File Status", "Files", "",
-     'VAR d = SELECTEDVALUE(fact_file[decision])\nVAR c = SUM(fact_file[critical_rows])\nRETURN SWITCH(d,\n'
-     '    "GO", IF(c > 0, FORMAT(c, "#,0") & " held back", "Loaded"),\n    "HOLD", "Held",\n'
-     '    "MISSING", "Missing",\n    "REJECTED", "Duplicate",\n    BLANK())'),
+     'VAR d = CALCULATE(SELECTEDVALUE(fact_file[decision]), fact_file[decision] <> "REJECTED")\n'
+     'VAR dups = CALCULATE(COUNTROWS(fact_file), fact_file[decision] = "REJECTED")\n'
+     'VAR c = CALCULATE(SUM(fact_file[critical_rows]), fact_file[decision] <> "REJECTED")\n'
+     'VAR s = SWITCH(d,\n    "GO", IF(c > 0, FORMAT(c, "#,0") & " held back", "Loaded"),\n    "HOLD", "Held",\n'
+     '    "MISSING", "Missing",\n    BLANK())\n'
+     'RETURN IF(dups > 0, IF(ISBLANK(s), "Duplicate", s & " + dup"), s)'),
     # ---- Records
     ("Records Received", "Records", "#,0", "SUM(fact_file[row_count])"),
     ("Records Loaded", "Records", "#,0",
@@ -232,8 +235,10 @@ MEASURES: list[tuple[str, str, str, str]] = [
      '" + ", [@c], DESC)'),
     # ---- Portfolio and roll-forward
     ("Policies Loaded", "Portfolio", "#,0", "SUM(fact_portfolio[policies_loaded])"),
+    # Each client's own latest loaded month: a held file leaves that client on the month before.
     ("Policies Loaded Latest", "Portfolio", "#,0",
-     f"{LATEST}\nRETURN CALCULATE([Policies Loaded], REMOVEFILTERS(dim_period), dim_period[period_index] = vLatest)"),
+     "SUMX(VALUES(dim_client[cedant_id]),\n    VAR p = CALCULATE(MAX(fact_portfolio[period]))\n"
+     "    RETURN CALCULATE(SUM(fact_portfolio[policies_loaded]), REMOVEFILTERS(dim_period), fact_portfolio[period] = p))"),
     ("Ceded Loaded", "Portfolio", "#,0", "SUM(fact_portfolio[ceded_amount])"),
     ("Premium Loaded", "Portfolio", "#,0", "SUM(fact_portfolio[premium_loaded])"),
     ("Claims Loaded", "Portfolio", "#,0", "SUM(fact_portfolio[claims_loaded])"),
@@ -278,14 +283,15 @@ MEASURES: list[tuple[str, str, str, str]] = [
     ("Late Caption", "Report UI", "", '"after the due date (10th of next month)"'),
     ("Missing Caption", "Report UI", "", '"expected but never arrived"'),
     ("Duplicate Caption", "Report UI", "", '"same SHA-256 as a file already loaded"'),
-    ("Exceptions Caption", "Report UI", "", 'FORMAT([Clients Affected], "0") & " clients, " & '
-     'FORMAT(DISTINCTCOUNT(fact_exception[rule_id]), "0") & " checks"'),
+    ("Exceptions Caption", "Report UI", "",
+     'VAR n = [Clients Affected] + 0\nVAR r = DISTINCTCOUNT(fact_exception[rule_id]) + 0\n'
+     'RETURN FORMAT(n, "0") & IF(n = 1, " client, ", " clients, ") & FORMAT(r, "0") & IF(r = 1, " check", " checks")'),
     ("Critical Caption", "Report UI", "", '"hold the record back from production"'),
     ("Warning Caption", "Report UI", "", '"load, and are listed for the client to confirm"'),
     ("Recurring Caption", "Report UI", "", '"same check, same client, 2+ months"'),
     ("Pass Rate Caption", "Report UI", "", 'FORMAT([Records Held Back], "#,0") & " of " & '
      'FORMAT([Records Received], "#,0") & " held back"'),
-    ("Policies Caption", "Report UI", "", '"active policies loaded, " & [Latest Month Label]'),
+    ("Policies Caption", "Report UI", "", '"each client\'s latest month in production"'),
     ("New Business Caption", "Report UI", "", '"new policies across the selection"'),
     ("Lapsed Caption", "Report UI", "", 'FORMAT([Claim Terminations], "#,0") & " more ended by a claim"'),
     ("Exposure Caption", "Report UI", "", '"ceded face amount waiting for a resend"'),
@@ -300,12 +306,15 @@ MEASURES: list[tuple[str, str, str, str]] = [
     ("Severity Colour", "Report UI", "",
      f'IF(SELECTEDVALUE(dim_rule[severity]) = "CRITICAL", "{MAG}", "{NAVY2}")'),
     ("File Status Colour", "Report UI", "",
-     f'VAR d = SELECTEDVALUE(fact_file[decision])\nRETURN SWITCH(TRUE(),\n'
+     f'VAR d = CALCULATE(SELECTEDVALUE(fact_file[decision]), fact_file[decision] <> "REJECTED")\n'
+     f'VAR c = CALCULATE(SUM(fact_file[critical_rows]), fact_file[decision] <> "REJECTED")\nRETURN SWITCH(TRUE(),\n'
      f'    d = "HOLD", "{MAG}",\n    d = "MISSING", "{PINK}",\n    d = "REJECTED", "{SLATE}",\n'
-     f'    d = "GO" && SUM(fact_file[critical_rows]) > 0, "{PALE}",\n    d = "GO", "{NAVY}",\n    BLANK())'),
+     f'    d = "GO" && c > 0, "{PALE}",\n    d = "GO", "{NAVY}",\n'
+     f'    CALCULATE(COUNTROWS(fact_file), fact_file[decision] = "REJECTED") > 0, "{SLATE}",\n    BLANK())'),
     ("File Status Font", "Report UI", "",
-     'VAR d = SELECTEDVALUE(fact_file[decision])\nRETURN IF(d = "GO" && SUM(fact_file[critical_rows]) > 0 || '
-     f'd = "MISSING", "{INK}", "#FFFFFF")'),
+     'VAR d = CALCULATE(SELECTEDVALUE(fact_file[decision]), fact_file[decision] <> "REJECTED")\n'
+     'VAR c = CALCULATE(SUM(fact_file[critical_rows]), fact_file[decision] <> "REJECTED")\n'
+     f'RETURN IF(d = "GO" && c > 0 || d = "MISSING", "{INK}", "#FFFFFF")'),
     ("Quality Colour", "Report UI", "",
      f'VAR q = [Quality Score]\nRETURN SWITCH(TRUE(), ISBLANK(q), BLANK(), q >= 95, "{NAVY}", q >= 85, "{NAVY2}", '
      f'q >= 75, "{PINK}", "{MAG}")'),
@@ -313,6 +322,7 @@ MEASURES: list[tuple[str, str, str, str]] = [
      f'VAR n = [Exceptions]\nRETURN SWITCH(TRUE(), ISBLANK(n), BLANK(), n >= 20, "{NAVY}", n >= 5, "{NAVY2}", '
      f'n >= 2, "{SLATE}", "{PALE}")'),
     ("Exception Heat Font", "Report UI", "", f'IF([Exceptions] >= 2, "#FFFFFF", "{INK}")'),
+    ("Quality Font", "Report UI", "", f'IF([Quality Score] >= 85, "#FFFFFF", "{INK}")'),
     ("Movement Colour", "Report UI", "", f'IF([Unexplained Movement] = 0, "{NAVY}", "{MAG}")'),
     ("Production Colour", "Report UI", "", f'IF([Critical In Production] = 0, "{NAVY}", "{MAG}")'),
     ("Overview Insight", "Report UI", "", """
@@ -337,8 +347,8 @@ RETURN
     FORMAT([Exceptions], "#,0") & " exceptions from " & FORMAT(DISTINCTCOUNT(fact_exception[rule_id]), "0")
         & " checks. " & MAXX(vTopDim, dim_rule[dimension]) & " is the largest group ("
         & FORMAT(MAXX(vTopDim, [@n]), "#,0") & "). "
-        & MAXX(vTopClient, dim_client[client]) & " raises the most (" & FORMAT(MAXX(vTopClient, [@n]), "#,0") & "). "
-        & "Select a bar or a cell to filter the page; right-click a check and choose Drill through to see every record."""),
+        & MAXX(vTopClient, dim_client[client]) & " raises the most (" & FORMAT(MAXX(vTopClient, [@n]), "#,0") & ")."
+"""),
 ]
 
 TILES = [
@@ -363,7 +373,7 @@ TILES = [
     ("KPI Recurring", "Recurring issues", n0("Recurring Issues"), "Recurring Caption", None, None),
     ("KPI Pass Rate", "Records passing critical checks", 'FORMAT([Record Pass Rate], "0.0%")', "Pass Rate Caption",
      None, "[Record Pass Rate]"),
-    ("KPI Policies", "Policies loaded", n0("Policies Loaded Latest"), "Policies Caption", None, None),
+    ("KPI Policies", "Active policies in production", n0("Policies Loaded Latest"), "Policies Caption", None, None),
     ("KPI New Business", "New business", n0("New Business"), "New Business Caption", None, None),
     ("KPI Lapsed", "Lapsed", n0("Lapsed"), "Lapsed Caption", None, None),
     ("KPI Held Exposure", "Kept out until resent", 'COALESCE([Held Exposure Summary], "none")', "Exposure Caption",
@@ -594,7 +604,7 @@ def card_text(page: Page, vname, x, y, w, h, measure: str, title: str | None, al
 def slicer(page: Page, vname, x, y, w, h, field: tuple, title: str, alt: str):
     page.add(vname, x, y, w, h, {
         "visualType": "slicer",
-        "query": {"queryState": {"Values": {"projections": [proj(field, active=True)]}}},
+        "query": {"queryState": {"Values": {"projections": [proj(field, display=title, active=True)]}}},
         "objects": {"data": [{"properties": {"mode": lit("Dropdown")}}],
                     "header": [{"properties": {"show": lit(True), "fontColor": color(MUTED), "textSize": lit(9)}}],
                     "selection": [{"properties": {"selectAllCheckboxEnabled": lit(True)}}]},
@@ -609,14 +619,18 @@ def nav_button(page: Page, vname, x, y, w, h, label: str, target: str, active: b
     page.add(vname, x, y, w, h, {
         "visualType": "actionButton",
         "objects": {
-            "icon": [{"properties": {"show": lit(False)}, "selector": {"id": "default"}}],
-            "text": [{"properties": {"show": lit(True), "text": lit(label), "fontColor": color(font),
-                                     "fontSize": lit(10), "bold": lit(active)}, "selector": {"id": "default"}}],
-            "fill": [{"properties": {"show": lit(True), "fillColor": color(fill), "transparency": lit(0)},
+            # Desktop reads each on/off toggle from an entry with no state selector; per-state entries style it.
+            "icon": [{"properties": {"show": lit(False)}}],
+            "text": [{"properties": {"show": lit(True)}},
+                     {"properties": {"text": lit(label), "fontColor": color(font), "fontSize": lit(10),
+                                     "bold": lit(active)}, "selector": {"id": "default"}}],
+            "fill": [{"properties": {"show": lit(True)}},
+                     {"properties": {"fillColor": color(fill), "transparency": lit(0)},
                       "selector": {"id": "default"}},
-                     {"properties": {"show": lit(True), "fillColor": color(MAG if active else PALE),
+                     {"properties": {"fillColor": color(MAG if active else PALE),
                                      "transparency": lit(0)}, "selector": {"id": "hover"}}],
-            "outline": [{"properties": {"show": lit(True), "lineColor": color(MAG if active else LINE),
+            "outline": [{"properties": {"show": lit(True)}},
+                        {"properties": {"lineColor": color(MAG if active else LINE),
                                         "weight": lit(1)}, "selector": {"id": "default"}}],
             "shape": [{"properties": {"tileShape": lit("rectangleRounded"), "roundEdge": lit_l(8)}}]},
         "visualContainerObjects": {
@@ -631,13 +645,14 @@ def back_button(page: Page, vname, x, y, w, h):
     page.add(vname, x, y, w, h, {
         "visualType": "actionButton",
         "objects": {
-            "icon": [{"properties": {"show": lit(False)}, "selector": {"id": "default"}}],
-            "text": [{"properties": {"show": lit(True), "text": lit("‹  Back"), "fontColor": color(INK),
-                                     "fontSize": lit(10)}, "selector": {"id": "default"}}],
-            "fill": [{"properties": {"show": lit(True), "fillColor": color(CARD), "transparency": lit(0)},
+            "icon": [{"properties": {"show": lit(False)}}],
+            "text": [{"properties": {"show": lit(True)}},
+                     {"properties": {"text": lit("‹  Back"), "fontColor": color(INK), "fontSize": lit(10)},
                       "selector": {"id": "default"}}],
-            "outline": [{"properties": {"show": lit(True), "lineColor": color(LINE), "weight": lit(1)},
-                         "selector": {"id": "default"}}],
+            "fill": [{"properties": {"show": lit(True)}},
+                     {"properties": {"fillColor": color(CARD), "transparency": lit(0)}, "selector": {"id": "default"}}],
+            "outline": [{"properties": {"show": lit(True)}},
+                        {"properties": {"lineColor": color(LINE), "weight": lit(1)}, "selector": {"id": "default"}}],
             "shape": [{"properties": {"tileShape": lit("rectangleRounded"), "roundEdge": lit_l(8)}}]},
         "visualContainerObjects": {
             "visualLink": [{"properties": {"show": lit(True), "type": lit("Back"),
@@ -658,8 +673,11 @@ def chart(page: Page, vname, x, y, w, h, vtype: str, category: tuple, values: li
         kind, a, b = sort_desc_by
         query["sortDefinition"] = {"sort": [{"field": cref(a, b) if kind == "c" else mref(a),
                                              "direction": "Descending"}], "isDefaultSort": True}
+    cat_axis = {"showAxisTitle": lit(False)}
+    if vtype == "clusteredBarChart":
+        cat_axis["maxMarginFactor"] = lit_l(45)  # room for long category names on horizontal bars
     objects = {"labels": [{"properties": {"show": lit(labels)}}],
-               "categoryAxis": [{"properties": {"showAxisTitle": lit(False)}}],
+               "categoryAxis": [{"properties": cat_axis}],
                "valueAxis": [{"properties": {"showAxisTitle": lit(False)}}],
                "legend": [{"properties": {"show": lit(legend or bool(series) or len(values) > 1)}}]}
     if colour_measure:
@@ -676,10 +694,12 @@ def chart(page: Page, vname, x, y, w, h, vtype: str, category: tuple, values: li
 def matrix(page: Page, vname, x, y, w, h, rows: list[tuple], columns: list[tuple], values: list[tuple], title: str,
            alt: str, subtitle: str | None = None, back_measure: str | None = None, font_measure: str | None = None,
            totals: bool = False):
-    qs = {"Rows": {"projections": [proj(r, active=True) for r in rows]},
+    label = {"client": "Client", "month_label": "Month", "file_type_label": "File", "dimension": "Dimension",
+             "currency": "Currency"}
+    qs = {"Rows": {"projections": [proj(r, display=label.get(r[2]), active=True) for r in rows]},
           "Values": {"projections": [proj(v) for v in values]}}
     if columns:
-        qs["Columns"] = {"projections": [proj(c, active=True) for c in columns]}
+        qs["Columns"] = {"projections": [proj(c, display=label.get(c[2]), active=True) for c in columns]}
     objects = {"columnHeaders": [{"properties": {"autoSizeColumnWidth": lit(True), "alignment": lit("Center")}}],
                "subTotals": [{"properties": {"rowSubtotals": lit(totals), "columnSubtotals": lit(totals)}}],
                "values": []}
@@ -733,7 +753,7 @@ def header(page: Page, idx: int) -> None:
             [(page.title, "Segoe UI Semibold", "20pt", INK)], f"Page title. {page.title}.")
     textbox(page, f"{page.name}_question", 24, 46, 760, 22,
             [(page.question, "Segoe UI", "11pt", MUTED)], f"Page question. {page.question}")
-    card_text(page, f"{page.name}_selection", 20, 66, 780, 24, "Selection Label", None,
+    card_text(page, f"{page.name}_selection", 16, 66, 440, 24, "Selection Label", None,
               "Shows which clients and months the page is filtered to.", size=9, show_bg=False, colour=SLATE)
     slicer(page, f"{page.name}_client", 856, 14, 196, 58, C("dim_client", "client"), "Client",
            "Slicer. Filters the page by client.")
@@ -767,7 +787,7 @@ def build_pages() -> list[Page]:
            [M("Quality Score")], "Quality score by client and month",
            "Matrix of the quality score for each client and month, coloured from navy (95 and above) to magenta.",
            subtitle="Equal parts: records passing critical checks, controls agreeing, on time, loaded",
-           back_measure="Quality Colour", font_measure=None)
+           back_measure="Quality Colour", font_measure="Quality Font")
     chart(ov, "ov_exposure", 636, 246, 620, 222, "clusteredBarChart", C("dim_client", "client"), [M("Ceded Held")],
           "Kept out of production until the client resends",
           "Bar chart of ceded face amount on held files by client, in each treaty's own currency.",
@@ -790,18 +810,18 @@ def build_pages() -> list[Page]:
             ("KPI Files Missing", "KPI tile: expected files that never arrived."),
             ("KPI Duplicates", "KPI tile: files rejected because they were exact duplicates.")]):
         tile(intake, f"in_kpi{i}", tx[i], TY, m, alt)
-    matrix(intake, "in_status", 24, 246, 800, 250, [C("dim_client", "client")],
+    matrix(intake, "in_status", 24, 246, 1232, 250, [C("dim_client", "client")],
            [C("dim_period", "month_label"), C("dim_file_type", "file_type_label")], [M("File Status")],
            "Every expected file, every month",
            "Matrix with one cell per client, month and file type showing whether the file loaded, loaded with "
            "records held back, was held, missing or a duplicate.",
            subtitle="Navy loaded · pale loaded with records held back · magenta held · pink missing",
            back_measure="File Status Colour", font_measure="File Status Font")
-    chart(intake, "in_late", 836, 246, 420, 250, "clusteredBarChart", C("dim_client", "client"),
+    chart(intake, "in_late", 836, 508, 420, 196, "clusteredBarChart", C("dim_client", "client"),
           [M("Files Late"), M("Files Missing")], "Late and missing files by client",
           "Bar chart of late and missing files for each client.",
           series_colours={"Files Late": NAVY2, "Files Missing": PINK}, sort_desc_by=M("Files Late"))
-    table(intake, "in_notloaded", 24, 508, 1232, 196,
+    table(intake, "in_notloaded", 24, 508, 800, 196,
           [(C("fact_file", "file_name"), "File"), (C("dim_client", "client"), "Client"),
            (C("dim_period", "month_label"), "Month"), (C("dim_decision", "decision_label"), "Outcome"),
            (C("fact_file", "days_late"), "Days late"), (M("Outcome Reason"), "Reason")],
@@ -822,16 +842,16 @@ def build_pages() -> list[Page]:
           "Bar chart of exceptions for each check, magenta for critical and blue for warning, largest first.",
           subtitle="Magenta critical, blue warning. Right-click a bar, Drill through, Exception detail",
           colour_measure="Severity Colour", sort_desc_by=M("Exceptions"))
-    matrix(exc, "ex_heat", 556, 246, 700, 250, [C("dim_rule", "dimension")], [C("dim_client", "client")],
+    matrix(exc, "ex_heat", 556, 246, 700, 290, [C("dim_rule", "dimension")], [C("dim_client", "client")],
            [M("Exceptions")], "Where the problems sit: data quality dimension by client",
            "Heat matrix of exceptions by data quality dimension and client.",
            back_measure="Exception Heat", font_measure="Exception Heat Font", totals=True)
-    table(exc, "ex_recurring", 556, 508, 344, 196,
+    table(exc, "ex_recurring", 556, 548, 420, 156,
           [(C("dim_client", "client"), "Client"), (C("dim_rule", "rule_name"), "Check"),
            (C("fact_recurring", "months_seen"), "Months")],
-          "Repeating every month", "Table of checks that failed for the same client in two or more months.",
-          subtitle="Needs a decision, not another fix", sort=C("fact_recurring", "months_seen"))
-    card_text(exc, "ex_insight", 912, 508, 344, 196, "Root Cause Insight", "Reading this page",
+          "Repeating every month: needs a decision", "Table of checks that failed for the same client in two or "
+          "more months.", sort=C("fact_recurring", "months_seen"))
+    card_text(exc, "ex_insight", 988, 548, 268, 156, "Root Cause Insight", "Reading this page",
               "Card with a written summary of where the exceptions concentrate.", size=10)
 
     # ---------------- Exception detail (drill-through target)
@@ -863,10 +883,14 @@ def build_pages() -> list[Page]:
             ("KPI Held Exposure", "KPI tile: ceded face amount on held files, by treaty currency."),
             ("KPI Unexplained", "KPI tile: unexplained inforce movement; zero means the roll-forward ties.")]):
         tile(port, f"pf_kpi{i}", tx[i], TY, m, alt)
-    matrix(port, "pf_loaded", 24, 246, 760, 250, [C("dim_client", "client"), C("dim_client", "currency")],
-           [C("dim_period", "month_label")], [M("Policies Loaded"), M("Ceded Loaded"), M("Premium Loaded")],
-           "What reached production", "Matrix of policies, ceded amount and premium loaded by client and month.",
-           subtitle="Each client in its treaty currency; held months are missing until the client resends")
+    table(port, "pf_loaded", 24, 246, 760, 250,
+          [(C("dim_client", "client"), "Client"), (C("dim_client", "currency"), "Currency"),
+           (C("dim_period", "month_label"), "Month"), (M("Policies Loaded"), "Policies"),
+           (M("Ceded Loaded"), "Ceded face amount"), (M("Premium Loaded"), "Premium"), (M("Claims Loaded"), "Claims")],
+          "What reached production", "Table of policies, ceded face amount, premium and claims loaded to production "
+          "by client and month, in each treaty's currency.",
+          subtitle="In each treaty's currency; a month whose inforce file was held has no row until the client resends",
+          sort=C("dim_client", "client"), descending=False)
     chart(port, "pf_trend", 796, 246, 460, 250, "lineChart", C("dim_period", "month_label"), [M("Closing Active")],
           "Closing active policies", "Line chart of closing active policies by month for each client.",
           series=C("dim_client", "client"), labels=False, legend=True)
@@ -947,7 +971,7 @@ THEME = {
                                              "backColor": {"solid": {"color": BG}}}]}},
         "pivotTable": {"*": {"grid": [{"gridVertical": True, "gridVerticalColor": {"solid": {"color": CARD}},
                                        "gridHorizontal": True, "gridHorizontalColor": {"solid": {"color": CARD}},
-                                       "rowPadding": 6}],
+                                       "rowPadding": 3}],
                              "columnHeaders": [{"fontColor": {"solid": {"color": MUTED}},
                                                 "fontFamily": "Segoe UI Semibold"}],
                              "rowHeaders": [{"fontColor": {"solid": {"color": INK}}, "fontFamily": "Segoe UI"}]}},

@@ -3,10 +3,10 @@
   "name": "ex_recurring",
   "position": {
     "x": 556,
-    "y": 508,
+    "y": 548,
     "z": 1190,
-    "height": 196,
-    "width": 344,
+    "height": 156,
+    "width": 420,
     "tabOrder": 1190
   },
   "visual": {
@@ -143,27 +143,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Repeating every month'"
-                }
-              }
-            },
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "subTitle": [
-        {
-          "properties": {
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Needs a decision, not another fix'"
+                  "Value": "'Repeating every month: needs a decision'"
                 }
               }
             },
