@@ -21,13 +21,13 @@ def _reload_changed_modules():
     app would mix old and new code. Reload this project's modules whenever their files change."""
     stamps = _module_stamps()
     local = {n: m for n, m in list(sys.modules.items())
-             if (n == "core" or n.startswith("retro_intake")) and getattr(m, "__spec__", None)
+             if (n in ("core", "guides") or n.startswith("retro_intake")) and getattr(m, "__spec__", None)
              and getattr(m, "__file__", None) and any(Path(m.__file__).resolve().is_relative_to(d) for d in _LOCAL)}
     now = {n: Path(m.__file__).stat().st_mtime for n, m in local.items()}
     first = not stamps
     changed = [n for n in local if first or stamps.get(n) != now[n]]
     if changed and not (first and len(local) == 0):
-        order = sorted(local, key=lambda n: (n == "core", n))  # package modules first, core last
+        order = sorted(local, key=lambda n: (n == "core", n))  # package modules and guides first, core last
         for _ in range(2):  # twice, so names imported between modules all point at new code
             for n in order:
                 importlib.reload(local[n])
@@ -79,6 +79,14 @@ nav = st.navigation(pages, expanded=True)
 core.current()  # build the quarter once, with the progress message in the main area, not the sidebar
 
 with st.sidebar:
+    from guides import GLOSSARY
+    with st.popover("Glossary: terms in plain words", icon=":material/menu_book:", width="stretch"):
+        find = st.text_input("Search the glossary", placeholder="e.g. roll-forward, treaty, hash", key="gloss_q")
+        hits = {t: d for t, d in GLOSSARY.items() if find.lower() in (t + " " + d).lower()}
+        if not hits:
+            st.caption("No term matches. Try a shorter word.")
+        for term, text in hits.items():
+            st.markdown(f"**{term}**  \n{text}")
     st.markdown("### Scenario")
     seed0, prof0 = core.scenario()
     profile = st.selectbox("Planted problems", ["baseline", "heavy", "clean"],

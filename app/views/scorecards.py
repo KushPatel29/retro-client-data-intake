@@ -59,11 +59,14 @@ st.caption("Production only: client-months whose inforce file was held are not i
            "Amounts are in each treaty's own currency.")
 
 st.subheader("Power BI report")
-st.write("The same run feeds a six-page Power BI report, built as a Power BI project (PBIP) in the repository: a star "
-         "schema of 15 tables, 20 relationships and over 100 DAX measures. The pages cover the quarter overview, file "
-         "intake, exceptions and root cause, exception detail (a drill-through page), portfolio and roll-forward, and "
-         "controls and testing. The model and report are generated in code and checked against Microsoft's published "
-         "schemas in CI.")
+st.markdown("The same run feeds a **six-page Power BI report** in the repository:\n"
+            "- **Pages:** overview, file intake, exceptions, exception detail (drill-through), portfolio and "
+            "roll-forward, controls and testing, and a guide page on how to read each one\n"
+            "- **Model:** star schema of 15 tables, 20 relationships, over 100 DAX measures\n"
+            "- **Checked:** generated in code, validated against Microsoft's schemas in CI, opened in Power BI Desktop")
+with st.expander("See the report", icon=":material/image:"):
+    st.image(str(core.ROOT / "docs" / "powerbi" / "1-overview.jpg"),
+             caption="Overview page, refreshed in Power BI Desktop with the baseline data")
 st.markdown("[Open the Power BI project on GitHub](https://github.com/KushPatel29/retro-client-data-intake/tree/main/powerbi)"
             " · the CSVs below are exactly what the model imports, from this run.")
 folder = Path(res["out"]) / "powerbi"

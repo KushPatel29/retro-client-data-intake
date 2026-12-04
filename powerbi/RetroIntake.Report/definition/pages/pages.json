@@ -6,7 +6,8 @@
     "p_exceptions",
     "p_detail",
     "p_portfolio",
-    "p_controls"
+    "p_controls",
+    "p_guide"
   ],
   "activePageName": "p_overview"
 }

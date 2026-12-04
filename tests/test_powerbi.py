@@ -63,9 +63,9 @@ def fields(obj):
 
 
 # ---------------------------------------------------------------- structure
-def test_project_has_six_pages_and_a_model():
+def test_project_has_six_pages_a_guide_and_a_model():
     pages = json.loads((RP / "definition" / "pages" / "pages.json").read_text())["pageOrder"]
-    assert len(pages) == 6
+    assert len(pages) == 7
     assert len(TABLES) == 15 and len(MEASURES) > 100
 
 

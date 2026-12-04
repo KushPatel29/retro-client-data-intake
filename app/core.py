@@ -155,11 +155,36 @@ def cname(cid: str) -> str:
     return config()["clients"].get(cid, {}).get("name", cid)
 
 
+def _page_key() -> str:
+    """Name of the views/<name>.py file that called header(), to find its guide."""
+    import inspect
+    for frame in inspect.stack()[1:6]:
+        path = Path(frame.filename)
+        if path.parent.name == "views":
+            return path.stem
+    return ""
+
+
+def guide(key: str) -> None:
+    """'How to read this page': what it shows, how to use it, what to look for. Closed by default."""
+    from guides import GUIDES
+    g = GUIDES.get(key)
+    if not g:
+        return
+    with st.expander("How to read this page", icon=":material/help:"):
+        a, b, c = st.columns([1.2, 1, 1])
+        a.markdown(f"**What it shows**  \n{g['what']}")
+        b.markdown("**How to use it**\n" + "".join(f"\n- {x}" for x in g["how"]))
+        c.markdown("**What to look for**\n" + "".join(f"\n- {x}" for x in g["look"]))
+        st.caption("New to the terms? Open the **Glossary** in the sidebar.")
+
+
 def header(title: str, lede: str | None = None):
     st.markdown(CSS, unsafe_allow_html=True)
     st.title(title)
     if lede:
         st.markdown(f"<p style='font-size:1.05rem;color:#3d4866;max-width:80ch'>{lede}</p>", unsafe_allow_html=True)
+    guide(_page_key())
     seed, profile = scenario()
     if (seed, profile) != (SEED, "baseline"):
         st.caption(f"Scenario: {profile} defects, seed {seed}. Change it in the sidebar.")

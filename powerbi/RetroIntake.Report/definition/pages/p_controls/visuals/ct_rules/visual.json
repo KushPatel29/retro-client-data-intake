@@ -4,10 +4,10 @@
   "position": {
     "x": 636,
     "y": 246,
-    "z": 1180,
+    "z": 1190,
     "height": 330,
     "width": 620,
-    "tabOrder": 1180
+    "tabOrder": 1190
   },
   "visual": {
     "visualType": "tableEx",

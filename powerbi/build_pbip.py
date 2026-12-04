@@ -579,13 +579,18 @@ def tile(page: Page, vname: str, x, y, measure: str, alt: str, w=240, h=96):
         "visualContainerObjects": container_objects(None, alt, show_bg=False)})
 
 
-def textbox(page: Page, vname, x, y, w, h, runs: list[tuple[str, str, str, str]], alt: str):
-    """runs: (text, font, size, colour) - one paragraph per run."""
+def textbox(page: Page, vname, x, y, w, h, runs: list[tuple[str, str, str, str]], alt: str, card: bool = False):
+    """runs: (text, font, size, colour) - one paragraph per run. card=True draws it on a white rounded card."""
     paragraphs = [{"textRuns": [{"value": t, "textStyle": {"fontFamily": f, "fontSize": s, "color": c}}]}
                   for t, f, s, c in runs]
+    vco = container_objects(None, alt, show_bg=False)
+    if card:
+        vco["background"] = [{"properties": {"show": lit(True), "color": color(CARD), "transparency": lit(0)}}]
+        vco["border"] = [{"properties": {"show": lit(True), "color": color(LINE), "radius": lit(10)}}]
+        vco["padding"] = [{"properties": {k: lit(14) for k in ("top", "bottom", "left", "right")}}]
     page.add(vname, x, y, w, h, {
         "visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": paragraphs}}]},
-        "visualContainerObjects": container_objects(None, alt, show_bg=False)})
+        "visualContainerObjects": vco})
 
 
 def card_text(page: Page, vname, x, y, w, h, measure: str, title: str | None, alt: str, size=10, show_bg=True,
@@ -737,6 +742,31 @@ def table(page: Page, vname, x, y, w, h, columns: list[tuple[tuple, str]], title
 # =====================================================================================================================
 # Report pages
 # =====================================================================================================================
+HELP = {
+    "p_overview": "Read the five tiles first, then the quality grid (navy is good, magenta needs attention), what "
+                  "was kept out of production, and the written summary. Pick a client or month at the top to filter "
+                  "every visual.",
+    "p_intake": "One cell per client, month and file. Navy loaded; pale loaded with some records held back; magenta "
+                "held; pink missing. The table lists every file that did not load and why.",
+    "p_exceptions": "Bars show exceptions by check, largest first (magenta critical, blue warning). Click a bar or "
+                    "cell to filter the page. Right-click a check, Drill through, Exception detail, to see records.",
+    "p_detail": "Every exception record. Reached by drill-through, it shows only the check or client you came from; "
+                "opened directly, it shows all. Back returns to where you were.",
+    "p_portfolio": "What reached production, by client in its treaty currency. The roll-forward must tie: opening "
+                   "minus exits plus entries equals closing, so Unexplained should be 0.",
+    "p_controls": "Proof the checks work: problems were planted on purpose, and each check is scored on finding "
+                  "them. Equal bars mean every planted problem was caught; false alarms should be 0.",
+}
+
+LOOK = {
+    "p_overview": "Look for: critical records in production at 0, and any magenta cell in the quality grid.",
+    "p_intake": "Look for: magenta (held) and pink (missing) cells, and files more than a few days late.",
+    "p_exceptions": "Look for: one check or one client dominating the bars, and anything that repeats every month.",
+    "p_detail": "Look for: the same detail on many records, which usually points to one root cause.",
+    "p_portfolio": "Look for: unexplained movement other than 0, and a client missing a month (its file was held).",
+    "p_controls": "Look for: any gap between planted and caught bars, and false alarms above 0.",
+}
+
 PAGES = [
     ("p_overview", "Overview", "Retro client data intake: quarter overview",
      "Is this quarter's client data complete, checked and safe to use?"),
@@ -746,6 +776,50 @@ PAGES = [
     ("p_portfolio", "Portfolio", "Portfolio and roll-forward", "What reached production, and does the inforce tie out?"),
     ("p_controls", "Controls", "Controls and testing", "Does the control itself work? Measured, not claimed."),
 ]
+
+
+def help_button(page: Page, text: str) -> None:
+    """Opens the guide page; its tooltip also says how to read the current page."""
+    page.add(f"{page.name}_help", 1096, 96, 160, 28, {
+        "visualType": "actionButton",
+        "objects": {
+            "icon": [{"properties": {"show": lit(False)}}],
+            "text": [{"properties": {"show": lit(True)}},
+                     {"properties": {"text": lit("ⓘ  How to read this page"), "fontColor": color(NAVY2),
+                                     "fontSize": lit(9)}, "selector": {"id": "default"}}],
+            "fill": [{"properties": {"show": lit(True)}},
+                     {"properties": {"fillColor": color(PALE), "transparency": lit(0)}, "selector": {"id": "default"}}],
+            "outline": [{"properties": {"show": lit(False)}}],
+            "shape": [{"properties": {"tileShape": lit("rectangleRounded"), "roundEdge": lit_l(14)}}]},
+        "visualContainerObjects": {
+            "visualLink": [{"properties": {"show": lit(True), "type": lit("PageNavigation"),
+                                           "navigationSection": lit(GUIDE_PAGE[0]),
+                                           "tooltip": lit(text + "  Click for the guide to every page.")}}],
+            **container_objects(None, "Button. Opens the guide to reading every page of this report.",
+                                show_bg=False)}})
+
+
+GUIDE_PAGE = ("p_guide", "Guide", "How to read this report",
+              "Six pages, one question each. Start at the Overview; every page filters by Client and Month.")
+
+
+def guide_page(page: Page) -> None:
+    w, h, gap = 404, 236, 12
+    for i, (pname, short_name, _title, question) in enumerate(PAGES):
+        x, y = 24 + (i % 3) * (w + gap), 136 + (i // 3) * (h + gap)
+        textbox(page, f"gd_card{i}", x, y, w, h, [
+            (f"{i + 1}. {short_name}", "Segoe UI Semibold", "13pt", INK),
+            (question, "Segoe UI Semibold", "10pt", MAG),
+            (HELP[pname], "Segoe UI", "10pt", MUTED),
+            (LOOK[pname], "Segoe UI", "10pt", INK)],
+            f"Guide card for the {short_name} page: {question} {HELP[pname]} {LOOK[pname]}", card=True)
+        nav_button(page, f"gd_open{i}", x + w - 112, y + h - 40, 98, 28, "Open  ›", pname, False,
+                   f"Button. Go to the {short_name} page.")
+    textbox(page, "gd_colours", 24, 632, 1232, 72, [
+        ("Colours mean the same on every page: navy = loaded or good · magenta = held or needs attention · "
+         "pink = missing · slate = duplicate.", "Segoe UI", "10pt", INK),
+        ("Buttons: Ctrl+click in Power BI Desktop, a plain click in the Power BI service.", "Segoe UI", "10pt", MUTED)],
+        "Text explaining the colours used on every page and how to use the buttons.", card=True)
 
 
 def header(page: Page, idx: int) -> None:
@@ -765,6 +839,7 @@ def header(page: Page, idx: int) -> None:
         nav_button(page, f"{page.name}_nav{i}", x, 96, w, 28, short_name, pname, i == idx,
                    f"Button. Go to the {short_name} page." + (" This is the current page." if i == idx else ""))
         x += w + 8
+    help_button(page, HELP.get(page.name, "Guide to every page of this report."))
 
 
 def build_pages() -> list[Page]:
@@ -772,6 +847,9 @@ def build_pages() -> list[Page]:
     ov, intake, exc, det, port, ctl = pages
     for i, p in enumerate(pages):
         header(p, i)
+    gd = Page(*GUIDE_PAGE)
+    header(gd, -1)
+    guide_page(gd)
     TY, TW, TG = 136, 240, 13  # tiles row: y, width, gap
     tx = [24 + i * (TW + TG) for i in range(5)]
 
@@ -851,7 +929,7 @@ def build_pages() -> list[Page]:
            (C("fact_recurring", "months_seen"), "Months")],
           "Repeating every month: needs a decision", "Table of checks that failed for the same client in two or "
           "more months.", sort=C("fact_recurring", "months_seen"))
-    card_text(exc, "ex_insight", 988, 548, 268, 156, "Root Cause Insight", "Reading this page",
+    card_text(exc, "ex_insight", 988, 548, 268, 156, "Root Cause Insight", "In short",
               "Card with a written summary of where the exceptions concentrate.", size=10)
 
     # ---------------- Exception detail (drill-through target)
@@ -929,7 +1007,7 @@ def build_pages() -> list[Page]:
          "The same run on a clean data set must raise nothing. The Python test suite repeats this on several "
          "random seeds in CI.", "Segoe UI", "10pt", MUTED)],
         "Text explaining how planted problems, the answer key and the tests measure the control.")
-    return pages
+    return pages + [gd]
 
 
 THEME = {
@@ -1047,7 +1125,7 @@ def main() -> None:
     write_report()
     n_vis = sum(1 for _ in RP.rglob("visual.json"))
     print(f"Wrote {SM.name} ({len(TABLES) + 1} tables, {len(RELATIONSHIPS)} relationships, {len(MEASURES)} measures) "
-          f"and {RP.name} ({len(PAGES)} pages, {n_vis} visuals).")
+          f"and {RP.name} ({len(PAGES)} pages and a guide page, {n_vis} visuals).")
 
 
 if __name__ == "__main__":

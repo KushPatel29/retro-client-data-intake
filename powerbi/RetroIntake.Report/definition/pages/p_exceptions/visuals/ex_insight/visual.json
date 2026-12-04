@@ -4,10 +4,10 @@
   "position": {
     "x": 988,
     "y": 548,
-    "z": 1200,
+    "z": 1210,
     "height": 156,
     "width": 268,
-    "tabOrder": 1200
+    "tabOrder": 1210
   },
   "visual": {
     "visualType": "card",
@@ -112,7 +112,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Reading this page'"
+                  "Value": "'In short'"
                 }
               }
             },

@@ -1,6 +1,6 @@
 # Power BI report: retro client data intake
 
-A six-page report on the same quarter of client files the Streamlit app and the pipeline process. It is a
+A six-page report, plus a guide page, on the same quarter of client files the Streamlit app and the pipeline process. It is a
 **Power BI project (PBIP)**: the semantic model is TMDL and the report is PBIR, both plain text in this folder, so
 every change shows up in a git diff and is reviewed like code.
 
@@ -38,15 +38,18 @@ Buttons in Desktop need **Ctrl+click** (Desktop is an editor); in the Power BI s
 | Exception detail | Every record behind a check. A drill-through page: right-click any check or client, **Drill through > Exception detail**. |
 | Portfolio | What reached production, by client in its treaty currency, and does the inforce roll-forward tie out? |
 | Controls | Does the control work? Problems planted and caught by check, false alarms, the rule catalogue. |
+| Guide | How to read the report: one card per page with what it shows and what to look for, and the colour key. |
 
 | | |
 | --- | --- |
 | ![File intake](../docs/powerbi/2-file-intake.jpg) | ![Exceptions](../docs/powerbi/3-exceptions.jpg) |
 | ![Exception detail](../docs/powerbi/4-exception-detail.jpg) | ![Portfolio](../docs/powerbi/5-portfolio.jpg) |
-| ![Controls](../docs/powerbi/6-controls.jpg) | |
+| ![Controls](../docs/powerbi/6-controls.jpg) | ![Guide](../docs/powerbi/7-guide.jpg) |
 
 Every page has the same header: title, the question, a line saying which clients and months are in view,
-Client and Month slicers, and buttons to every page.
+Client and Month slicers, buttons to every page, and a **How to read this page** button: hover it for a short
+guide to that page, or click it for the **Guide** page, which explains every page, what to look for, and what the
+colours mean.
 
 ## Model
 

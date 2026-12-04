@@ -49,10 +49,14 @@ e3.dataframe(er, hide_index=True, width="stretch")
 e3.caption("Misses are kept visible: the right section still appears in the top three, and every answer cites its sources.")
 
 st.subheader("Automated test suite")
-st.write("321 pytest tests: detection on several seeds and profiles, no false alarms, every rule exercised, expected holds, no critical "
-         "record in production, rows loaded + held back = rows received, roll-forward balances, layout mapping, AI helpers, SQL "
-         "guardrails, every app page, and the Power BI project (fields, measures, data keys, and every report file against "
-         "Microsoft's schema). The button runs the 39 engine tests; the 22 app page tests and 260 Power BI checks run in CI.")
+st.markdown("**385 pytest tests** run on every push. They check:\n"
+            "- detection on several seeds and profiles, with no false alarms and every rule exercised\n"
+            "- the expected holds, and no critical record in production\n"
+            "- rows loaded + held back = rows received, and the roll-forward balances\n"
+            "- layout mapping, the AI helpers and the SQL guardrails\n"
+            "- every app page, and the Power BI project (fields, measures, data keys, and every report file "
+            "against Microsoft's schema)")
+st.caption("The button runs the 39 engine tests; the 22 app page tests and 324 Power BI checks run in CI.")
 if st.button("Run the engine tests now"):
     with st.spinner("Running pytest (about 30 seconds)..."):
         p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(core.ROOT / "tests"),
